@@ -1,0 +1,18 @@
+Land polygons: Natural Earth, 1:50m physical land, public domain.
+https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+https://www.naturalearthdata.com/about/terms-of-use/
+Local derivative of ne_50m_land.geojson: MultiPolygon, simplified at 0.012 degrees, rounded to three decimals.
+
+City-centre coordinates: GeoNames, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Chennai https://www.geonames.org/1264527/
+Puducherry https://www.geonames.org/1259425/
+Kodaikanal https://www.geonames.org/1266425/
+Madurai https://www.geonames.org/1264521/
+Varkala https://www.geonames.org/1253392/
+Ooty https://www.geonames.org/1253993/
+Yercaud https://www.geonames.org/1252734/
+Tirupati https://www.geonames.org/1254360/
+Wayanad district reference point https://www.geonames.org/6951502/
+Tada railway station reference point https://www.geonames.org/11857972/
+Bangalore https://www.geonames.org/1277333/
+Tiruchirappalli https://www.geonames.org/1254388/

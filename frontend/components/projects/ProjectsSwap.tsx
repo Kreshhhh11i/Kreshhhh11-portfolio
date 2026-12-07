@@ -279,7 +279,7 @@ export default function ProjectsSwap() {
             <div className="project-counter font-mono text-[12px] sm:text-[13px] tracking-[0.1em] text-[#8a857b]">
               <span aria-label={`Project ${active + 1} of ${projects.length}`}>
                 <span aria-hidden="true">
-                  {String(projects.length).padStart(2, "0")} / <b style={{ color: "var(--accent)" }}>{String(active + 1).padStart(2, "0")}</b>
+                  <b style={{ color: "var(--accent)" }}>{String(active + 1).padStart(2, "0")}</b> / {String(projects.length).padStart(2, "0")}
                 </span>
               </span>&nbsp;&nbsp;·&nbsp;&nbsp;
               {currentProject.kind}

@@ -3,16 +3,26 @@
 import Image from "next/image";
 import Link from "next/link";
 import { openSourceRepositories } from "@/data/open-source";
+import { Reveal, Stagger } from "@/components/motion/Reveal";
+import { ScrollWordReveal } from "@/components/motion/ScrollWordReveal";
+import { SectionLabel } from "@/components/motion/SectionLabel";
+import { useHeroSettled } from "@/components/shared/useHeroSettled";
 import "./OpenSourceContributions.css";
 
 const formatCount = (value: number | null) => value === null ? "—" : new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(value).toLowerCase();
 
 export function OpenSourceContributions() {
+  const ready = useHeroSettled();
   return (
+    <>
+    <div className="flex items-center justify-between border-b border-[var(--line)] border-dashed pb-3">
+      <h2 className="font-ivyora italic font-normal text-xl md:text-2xl text-[var(--ink)]"><ScrollWordReveal text="Open Source Contributions" enabled={ready} initialOpacity={0} /></h2>
+      <SectionLabel enabled={ready} className="ml-4 text-right font-mono text-[10px] sm:text-xs uppercase tracking-wider text-[var(--muted)]">Open Source</SectionLabel>
+    </div>
     <div className="open-source-list">
-      <div className="open-source-grid" id="open-source-repositories">
+      <div id="open-source-repositories"><Stagger className="open-source-grid" enabled={ready}>
         {openSourceRepositories.slice(0, 2).map((item) => (
-          <Link key={item.slug} href={`/open-source/${item.slug}`} scroll={false} className="open-source-card content-frame" aria-label={`View ${item.name} contributions`}>
+          <Reveal key={item.slug} className="min-w-0 h-full"><Link href={`/open-source/${item.slug}`} scroll={false} className="open-source-card content-frame h-full" aria-label={`View ${item.name} contributions`}>
             <div className="open-source-card__header">
               <span className="open-source-card__logo" aria-hidden="true">
                 <span>{item.name.charAt(0)}</span>
@@ -44,13 +54,14 @@ export function OpenSourceContributions() {
                 <span aria-label={`${item.forks ?? "Unknown"} repository forks`}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="4" r="2" /><circle cx="18" cy="4" r="2" /><circle cx="12" cy="20" r="2" /><path d="M6 6v3a6 6 0 0 0 6 6m6-9v3a6 6 0 0 1-6 6v3" /></svg>{formatCount(item.forks)}</span>
               </span>
             </div>
-          </Link>
+          </Link></Reveal>
         ))}
-      </div>
-      <Link href="/open-source" scroll={false} className="open-source-list__toggle content-frame">
+      </Stagger></div>
+      <Reveal className="open-source-list__toggle-wrap" enabled={ready}><Link href="/open-source" scroll={false} className="open-source-list__toggle content-frame">
         VIEW ALL
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="19" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" /></svg>
-      </Link>
+      </Link></Reveal>
     </div>
+    </>
   );
 }

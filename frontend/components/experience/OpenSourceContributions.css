@@ -1,4 +1,5 @@
 .open-source-list { display: flex; flex-direction: column; gap: 20px; }
+.open-source-list__toggle-wrap { align-self: flex-end; }
 .open-source-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .open-source-card { display: block; min-width: 0; padding: 26px 28px; color: var(--ink); text-decoration: none; cursor: pointer; }
 .open-source-card__header { display: flex; align-items: flex-start; gap: 14px; }
@@ -32,6 +33,9 @@
 @media (max-width: 767px) {
   .open-source-grid { grid-template-columns: minmax(0, 1fr); }
   .open-source-card { padding: 22px 20px; }
+}
+@media (max-width: 1023px) {
+  .open-source-list__toggle-wrap { align-self: center; }
 }
 
 @media (max-width: 419px) {

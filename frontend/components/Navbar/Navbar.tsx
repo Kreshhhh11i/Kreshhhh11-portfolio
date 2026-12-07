@@ -4,15 +4,27 @@ import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { motion } from "framer-motion";
 import { NAV, NavItem } from "@/lib/nav-config";
+import { applyPortfolioTheme } from "@/lib/theme";
 import { useSound } from "@/components/shared/SoundProvider";
 import "./Navbar.css";
 
 const OPEN_CLOSE_EASE = [0.22, 1, 0.36, 1] as const;
 
 // Default pre-computed intrinsic widths (px) including padding
-const DEFAULT_LABEL_WIDTHS = [47, 33, 63, 44, 83, 61];
-const CURRENT_LABEL_WIDTHS = [47, 34, 64, 46, 85, 62];
+const DEFAULT_LABEL_WIDTHS = [47, 33, 73, 63, 44, 83, 48, 61];
+const CURRENT_LABEL_WIDTHS = [47, 34, 74, 64, 46, 85, 50, 62];
 const DEFAULT_BRANCH_WIDTH = 34;
+
+const sectionIcons: Record<NavItem["id"], React.ReactNode> = {
+  home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>,
+  exp: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" /></>,
+  "open-source": <><circle cx="6" cy="5" r="2" /><circle cx="18" cy="6" r="2" /><circle cx="6" cy="19" r="2" /><path d="M6 7v10M18 8c0 4-3 4-7 4H6" /></>,
+  projects: <><path d="M3 6h7l2 2h9v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></>,
+  skills: <><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16" /></>,
+  playground: <><rect x="3" y="7" width="18" height="12" rx="5" /><path d="M7 13h4m-2-2v4m7-3h.01M18 14h.01" /></>,
+  travel: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" /></>,
+  contact: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></>,
+};
 
 const timeFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Kolkata",
@@ -80,6 +92,7 @@ export function Navbar() {
   const lastPRef = useRef<number[]>(new Array(NAV.length - 1).fill(-1));
   const lastIdxRef = useRef<number>(0);
   const rafIdRef = useRef<number | null>(null);
+  const measureTopsRef = useRef<() => void>(() => {});
   const isCompactRef = useRef<boolean>(false);
   const hasMountedRef = useRef<boolean>(false);
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -104,6 +117,8 @@ export function Navbar() {
       (document.documentElement.getAttribute("data-theme") as "dark" | "light") ||
       (document.documentElement.classList.contains("light") ? "light" : "dark");
     setTheme(currentTheme);
+    const syncTheme = () => setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
+    window.addEventListener("portfolio:theme-settled", syncTheme);
 
     // Set real time immediately before paint
     setTimeString(getNowIST());
@@ -155,6 +170,7 @@ export function Navbar() {
 
     return () => {
       window.removeEventListener("resize", updateMobile);
+      window.removeEventListener("portfolio:theme-settled", syncTheme);
       cancelAnimationFrame(frameId1);
       cancelAnimationFrame(frameId2);
     };
@@ -199,7 +215,7 @@ export function Navbar() {
       const offset = 96;
 
       const rawTops = NAV.map((item) => {
-        const el = document.getElementById(item.id);
+        const el = document.getElementById(item.id === "exp" ? "experience" : item.id);
         if (!el) return 0;
         return el.getBoundingClientRect().top + currentScrollY;
       });
@@ -216,6 +232,7 @@ export function Navbar() {
         );
       });
     };
+    measureTopsRef.current = measureTops;
 
     const updateScroll = () => {
       const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
@@ -254,7 +271,8 @@ export function Navbar() {
         frac = 0;
       } else {
         for (let i = 0; i < targets.length - 1; i++) {
-          if (scrollY >= targets[i]) {
+          // Browser scroll positions are rounded, but measured section tops may be fractional.
+          if (scrollY + 1 >= targets[i]) {
             idx = i;
           } else {
             break;
@@ -363,30 +381,40 @@ export function Navbar() {
     hasMountedRef.current = true;
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", measureTops, { passive: true });
-    window.addEventListener("load", measureTops, { passive: true });
+    const onLayoutChange = () => {
+      measureTops();
+      onScroll();
+    };
+    window.addEventListener("resize", onLayoutChange, { passive: true });
+    window.addEventListener("load", onLayoutChange, { passive: true });
     window.addEventListener("pagehide", onPageHide);
-    window.addEventListener("portfolio:theme-settled", measureTops);
+    window.addEventListener("portfolio:theme-settled", onLayoutChange);
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(() => {
-        if (!isThemeTransitioningRef.current) measureTops();
+        if (!isThemeTransitioningRef.current) onLayoutChange();
       });
       resizeObserver.observe(document.body);
+      for (const item of NAV) {
+        const section = document.getElementById(item.id === "exp" ? "experience" : item.id);
+        if (section) resizeObserver.observe(section);
+      }
     }
 
     return () => {
       clearInterval(clockInterval);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", measureTops);
-      window.removeEventListener("load", measureTops);
+      window.removeEventListener("resize", onLayoutChange);
+      window.removeEventListener("load", onLayoutChange);
       window.removeEventListener("pagehide", onPageHide);
-      window.removeEventListener("portfolio:theme-settled", measureTops);
+      window.removeEventListener("portfolio:theme-settled", onLayoutChange);
       if (resizeObserver) resizeObserver.disconnect();
       if (rafIdRef.current !== null) cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+      measureTopsRef.current = () => {};
     };
   }, [animationsReady]);
 
@@ -398,15 +426,7 @@ export function Navbar() {
 
     const updateDOM = () => {
       setTheme(nextTheme);
-      document.documentElement.setAttribute("data-theme", nextTheme);
-      if (nextTheme === "light") {
-        document.documentElement.classList.add("light");
-        document.documentElement.classList.remove("dark");
-      } else {
-        document.documentElement.classList.remove("light");
-        document.documentElement.classList.add("dark");
-      }
-      try { localStorage.setItem("portfolio-theme", nextTheme); } catch {}
+      applyPortfolioTheme(nextTheme);
     };
 
     if (
@@ -470,11 +490,14 @@ export function Navbar() {
 
   const handleNodeClick = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     e.preventDefault();
+    // Lenis also handles hash links on window; avoid a second, competing scroll.
+    e.stopPropagation();
+    measureTopsRef.current();
     try {
       sessionStorage.setItem("nav:active", id);
       document.documentElement.setAttribute("data-nav-active", id);
     } catch {}
-    const el = document.getElementById(id);
+    const el = document.getElementById(id === "exp" ? "experience" : id);
     if (el) {
       const yOffset = -96;
       const y = el.getBoundingClientRect().top + window.scrollY + yOffset;
@@ -484,6 +507,7 @@ export function Navbar() {
 
   const handleBrandClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
+    e.stopPropagation();
     try {
       sessionStorage.setItem("nav:compact", "false");
       sessionStorage.setItem("nav:active", "home");
@@ -615,6 +639,9 @@ export function Navbar() {
                       }}
                       aria-hidden="true"
                     >
+                      <svg className="nav-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        {sectionIcons[item.id]}
+                      </svg>
                       <svg className="tick" viewBox="0 0 12 12" aria-hidden="true" suppressHydrationWarning>
                         <path d="M3.2 6.3l2 2 3.6-4.2" />
                       </svg>

@@ -7,7 +7,7 @@ import { useIntroFinished } from "@/components/shared/useIntroFinished";
 
 const StaggerContext = createContext(false);
 
-export function Reveal({ children, className, kind = "card" }: { children: ReactNode; className?: string; kind?: "card" | "chip" }) {
+export function Reveal({ children, className, kind = "card", enabled = true }: { children: ReactNode; className?: string; kind?: "card" | "chip"; enabled?: boolean }) {
   const inStagger = useContext(StaggerContext);
   const reduced = useReducedMotion();
   const introFinished = useIntroFinished();
@@ -27,7 +27,7 @@ export function Reveal({ children, className, kind = "card" }: { children: React
   return <m.div ref={ref} className={className} variants={variants} initial={inStagger ? undefined : "hidden"}
     onAnimationStart={() => { if (ref.current) ref.current.style.willChange = reduced ? "opacity" : "transform, opacity"; }}
     onAnimationComplete={() => { ref.current?.style.removeProperty("will-change"); }}
-    whileInView={inStagger || !introFinished ? undefined : "visible"} viewport={{ once: true, amount: 0.1 }}>{children}</m.div>;
+    whileInView={inStagger || !introFinished || !enabled ? undefined : "visible"} viewport={{ once: true, amount: 0.1 }}>{children}</m.div>;
 }
 
 export function Stagger({ children, className, kind = "card", enabled = true }: { children: ReactNode; className?: string; kind?: "card" | "chip"; enabled?: boolean }) {

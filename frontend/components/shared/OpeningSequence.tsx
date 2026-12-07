@@ -10,6 +10,14 @@ const SECTION_IDS = ["home", "experience", "projects", "skills", "playground", "
 // Keep the intro complete across client-side route changes, but replay it on a real reload.
 let introCompletedInDocument = false;
 
+export function restoreCompletedIntro() {
+  introCompletedInDocument = true;
+  document.documentElement.dataset.heroCue = "true";
+  document.documentElement.dataset.heroSettled = "true";
+  document.documentElement.dataset.introComplete = "true";
+  document.documentElement.dataset.startBackgroundRender = "true";
+}
+
 export function OpeningSequence({ children }: { children: ReactNode }) {
   const [curtainDone, setCurtainDone] = useState(introCompletedInDocument);
   const screenRef = useRef<HTMLDivElement>(null);

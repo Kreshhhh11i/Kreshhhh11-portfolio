@@ -182,9 +182,11 @@ html:not([data-nav-ready]) .brand-branch-wrap {
 @media (min-width: 1001px) {
   html:not([data-nav-ready]) .step[data-id="home"] .label-wrap { width: 47px; }
   html:not([data-nav-ready]) .step[data-id="exp"] .label-wrap { width: 33px; }
+  html:not([data-nav-ready]) .step[data-id="open-source"] .label-wrap { width: 73px; }
   html:not([data-nav-ready]) .step[data-id="projects"] .label-wrap { width: 63px; }
   html:not([data-nav-ready]) .step[data-id="skills"] .label-wrap { width: 44px; }
   html:not([data-nav-ready]) .step[data-id="playground"] .label-wrap { width: 83px; }
+  html:not([data-nav-ready]) .step[data-id="travel"] .label-wrap { width: 48px; }
   html:not([data-nav-ready]) .step[data-id="contact"] .label-wrap { width: 61px; }
 }
 
@@ -233,6 +235,31 @@ html:not([data-nav-ready]) .brand-branch-wrap {
 }
 
 /* Tick SVG */
+.nav-section-icon { display: none; }
+
+/* Desktop uses section icons until a section has been passed. */
+@media (min-width: 1001px) {
+  .nav-section-icon {
+    display: block;
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    opacity: 1;
+    transition: opacity 0.2s ease, color 0.2s ease;
+  }
+
+  .step:not(.is-passed) .dot,
+  .step.is-current .dot {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .step.is-current .nav-section-icon { color: var(--accent); }
+  .step.is-passed .nav-section-icon { opacity: 0; }
+}
+html:not([data-nav-ready])[data-nav="compact"][data-nav-active="travel"] .nav .step[data-id="travel"] .label-wrap { width: 50px !important; opacity: 1 !important; }
+
 .tick {
   width: 100%;
   height: 100%;
@@ -441,6 +468,7 @@ html:not([data-nav-ready])[data-nav="expanded"] .nav .seg {
 /* Active item label in compact mode (first paint only) */
 html:not([data-nav-ready])[data-nav="compact"][data-nav-active="home"] .nav .step[data-id="home"] .label-wrap { width: 47px !important; opacity: 1 !important; }
 html:not([data-nav-ready])[data-nav="compact"][data-nav-active="exp"] .nav .step[data-id="exp"] .label-wrap { width: 34px !important; opacity: 1 !important; }
+  html:not([data-nav-ready])[data-nav="compact"][data-nav-active="open-source"] .nav .step[data-id="open-source"] .label-wrap { width: 74px !important; opacity: 1 !important; }
 html:not([data-nav-ready])[data-nav="compact"][data-nav-active="projects"] .nav .step[data-id="projects"] .label-wrap { width: 64px !important; opacity: 1 !important; }
 html:not([data-nav-ready])[data-nav="compact"][data-nav-active="skills"] .nav .step[data-id="skills"] .label-wrap { width: 46px !important; opacity: 1 !important; }
 html:not([data-nav-ready])[data-nav="compact"][data-nav-active="playground"] .nav .step[data-id="playground"] .label-wrap { width: 85px !important; opacity: 1 !important; }
@@ -449,9 +477,11 @@ html:not([data-nav-ready])[data-nav="compact"][data-nav-active="contact"] .nav .
 /* Active dot based on data-nav-active (first paint only) */
 html:not([data-nav-ready])[data-nav-active="home"] .step[data-id="home"] .dot,
 html:not([data-nav-ready])[data-nav-active="exp"] .step[data-id="exp"] .dot,
+html:not([data-nav-ready])[data-nav-active="open-source"] .step[data-id="open-source"] .dot,
 html:not([data-nav-ready])[data-nav-active="projects"] .step[data-id="projects"] .dot,
 html:not([data-nav-ready])[data-nav-active="skills"] .step[data-id="skills"] .dot,
 html:not([data-nav-ready])[data-nav-active="playground"] .step[data-id="playground"] .dot,
+html:not([data-nav-ready])[data-nav-active="travel"] .step[data-id="travel"] .dot,
 html:not([data-nav-ready])[data-nav-active="contact"] .step[data-id="contact"] .dot {
   background: var(--ink);
   border-color: var(--ink);
@@ -477,6 +507,22 @@ html:not([data-nav-ready])[data-nav-active="contact"] .step[data-id="playground"
   background: var(--accent);
   border-color: var(--accent);
   transform: scale(1.35);
+}
+
+html:not([data-nav-ready])[data-nav-active="open-source"] .step:is([data-id="home"], [data-id="exp"]) .dot,
+html:not([data-nav-ready])[data-nav-active="travel"] .step:is([data-id="home"], [data-id="exp"], [data-id="open-source"], [data-id="projects"], [data-id="skills"], [data-id="playground"]) .dot,
+html:not([data-nav-ready])[data-nav-active="contact"] .step[data-id="travel"] .dot,
+html:not([data-nav-ready]):is([data-nav-active="projects"], [data-nav-active="skills"], [data-nav-active="playground"], [data-nav-active="contact"]) .step[data-id="open-source"] .dot {
+  background: var(--accent);
+  border-color: var(--accent);
+  transform: scale(1.35);
+}
+
+html:not([data-nav-ready])[data-nav-active="open-source"] .step:is([data-id="home"], [data-id="exp"]) .tick path,
+html:not([data-nav-ready])[data-nav-active="travel"] .step:is([data-id="home"], [data-id="exp"], [data-id="open-source"], [data-id="projects"], [data-id="skills"], [data-id="playground"]) .tick path,
+html:not([data-nav-ready])[data-nav-active="contact"] .step[data-id="travel"] .tick path,
+html:not([data-nav-ready]):is([data-nav-active="projects"], [data-nav-active="skills"], [data-nav-active="playground"], [data-nav-active="contact"]) .step[data-id="open-source"] .tick path {
+  stroke-dashoffset: 0;
 }
 
 html:not([data-nav-ready])[data-nav-active="exp"] .step[data-id="home"] .tick path,
@@ -544,6 +590,7 @@ html:not([data-nav-ready])[data-nav-active="contact"] .step[data-id="playground"
 
   html:not([data-nav-ready])[data-nav-active="home"] .nav .step[data-id="home"] .label-wrap { width: 47px !important; opacity: 1 !important; }
   html:not([data-nav-ready])[data-nav-active="exp"] .nav .step[data-id="exp"] .label-wrap { width: 34px !important; opacity: 1 !important; }
+  html:not([data-nav-ready])[data-nav-active="open-source"] .nav .step[data-id="open-source"] .label-wrap { width: 74px !important; opacity: 1 !important; }
   html:not([data-nav-ready])[data-nav-active="projects"] .nav .step[data-id="projects"] .label-wrap { width: 64px !important; opacity: 1 !important; }
   html:not([data-nav-ready])[data-nav-active="skills"] .nav .step[data-id="skills"] .label-wrap { width: 46px !important; opacity: 1 !important; }
   html:not([data-nav-ready])[data-nav-active="playground"] .nav .step[data-id="playground"] .label-wrap { width: 85px !important; opacity: 1 !important; }
@@ -616,6 +663,7 @@ html:not([data-nav-ready])[data-nav-active="contact"] .step[data-id="playground"
     gap: 0;
   }
 
+
   .step:not(:last-child) {
     flex: none;
   }
@@ -654,7 +702,7 @@ html:not([data-nav-ready])[data-nav-active="contact"] .step[data-id="playground"
     padding: 0 2px !important;
   }
   .seg {
-    width: 6px !important;
+    width: 3px !important;
   }
 }
 
@@ -674,7 +722,7 @@ html:not([data-nav-ready])[data-nav-active="contact"] .step[data-id="playground"
   }
 
   .seg {
-    width: 6px !important;
+    width: 3px !important;
   }
 
   .node {
