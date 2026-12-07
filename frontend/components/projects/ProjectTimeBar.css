@@ -41,6 +41,7 @@
   border: none;
   cursor: pointer;
   padding: 4px 0;
+  height: 18px;
   margin: 0;
   touch-action: manipulation;
   outline: none;

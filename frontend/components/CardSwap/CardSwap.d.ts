@@ -25,9 +25,12 @@ export interface CardSwapProps {
   cardRadius?: number;
   intro?: boolean;
   theme?: 'dark' | 'light';
-  onCardClick?: (index: number) => void;
+  onCardClick?: (index: number | null) => void;
   onChange?: (index: number) => void;
   onInteractionChange?: (interacting: boolean) => void;
+  onGestureStateChange?: (state: 'pressing' | 'dragging' | 'settling' | 'settled' | 'released') => void;
+  onDragSwap?: () => void;
+  caseStudyInteractions?: boolean;
   className?: string;
   children?: ReactNode;
 }

@@ -583,9 +583,7 @@ html:not([data-nav-ready])[data-nav-active="contact"] .step[data-id="playground"
   }
 
   .brand-icon {
-    width: 12px;
-    height: 12px;
-    margin-right: 4px;
+    display: none;
   }
 
   .brand-branch-wrap {
@@ -603,6 +601,7 @@ html:not([data-nav-ready])[data-nav-active="contact"] .step[data-id="playground"
   .tools {
     border-left: 1px solid var(--line);
     padding-left: 6px;
+    gap: 4px;
   }
 
   .theme {
@@ -652,7 +651,10 @@ html:not([data-nav-ready])[data-nav-active="contact"] .step[data-id="playground"
     gap: 4px !important;
   }
   .node {
-    padding: 0 3px !important;
+    padding: 0 2px !important;
+  }
+  .seg {
+    width: 6px !important;
   }
 }
 
@@ -672,11 +674,11 @@ html:not([data-nav-ready])[data-nav-active="contact"] .step[data-id="playground"
   }
 
   .seg {
-    width: 8px !important;
+    width: 6px !important;
   }
 
   .node {
-    padding: 0 2px !important;
+    padding: 0 1px !important;
   }
 
   .label-text {

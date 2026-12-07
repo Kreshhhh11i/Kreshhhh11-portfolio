@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import "./ProjectTimeBar.css";
 
 export interface TimeBarProject {
@@ -31,6 +31,13 @@ export default function ProjectTimeBar({
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const handlePointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    setCursorProgress(ratio * (projects.length - 1));
+  }, [projects.length]);
+
   // Check prefers-reduced-motion
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -54,22 +61,6 @@ export default function ProjectTimeBar({
       onSelect(index);
     },
     [activeIndex, onSelect]
-  );
-
-  // Animate expansion dynamically with cursor position as user moves across the bar
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const w = rect.width;
-      if (w <= 0) return;
-
-      const ratio = Math.max(0, Math.min(1, x / w));
-      const progress = ratio * (projects.length - 1);
-      setCursorProgress(progress);
-    },
-    [projects.length]
   );
 
   return (
@@ -97,12 +88,9 @@ export default function ProjectTimeBar({
         {projects.map((project, index) => {
           const isActive = index === activeIndex;
           const displayIndex = String(index + 1).padStart(2, "0");
-
-          // Compute dynamic width when hovered / tracking cursor movement
           let dynamicWidth: number | undefined;
           if (isHovered && cursorProgress !== null) {
-            const dist = Math.abs(cursorProgress - index);
-            const weight = Math.max(0, 1 - dist);
+            const weight = Math.max(0, 1 - Math.abs(cursorProgress - index));
             dynamicWidth = Math.round(54 + 64 * weight);
           } else if (isHovered) {
             dynamicWidth = isActive ? 118 : 54;

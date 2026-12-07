@@ -9,6 +9,7 @@ import { SkillItem } from './data';
 import { useIconTexture } from './useIconTexture';
 
 interface TileProps {
+  tileRefs: React.RefObject<(THREE.Group | null)[]>;
   skill: SkillItem;
   index: number;
   targetPos: [number, number, number]; // [x, 0, z]
@@ -25,6 +26,7 @@ const DIMMED_COLOR = new THREE.Color('#141418');
 const NORMAL_COLOR = new THREE.Color('#0b0b0d');
 
 export function Tile({
+  tileRefs,
   skill,
   index,
   targetPos,
@@ -129,7 +131,7 @@ export function Tile({
 
   return (
     <group
-      ref={groupRef}
+      ref={(node) => { groupRef.current = node; tileRefs.current[index] = node; }}
       onPointerOver={(e) => {
         e.stopPropagation();
         onHover(skill.id);

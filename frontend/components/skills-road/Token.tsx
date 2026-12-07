@@ -9,6 +9,8 @@ import { SkillItem } from './data';
 import { TileLayoutPoint } from './layouts';
 
 interface TokenProps {
+  tileRefs: React.RefObject<(THREE.Group | null)[]>;
+  layoutTransitioning: boolean;
   lightTheme: boolean;
   currentIndex: number;
   targetIndex: number;
@@ -20,6 +22,8 @@ interface TokenProps {
 }
 
 export function Token({
+  tileRefs,
+  layoutTransitioning,
   lightTheme,
   currentIndex,
   targetIndex,
@@ -119,6 +123,19 @@ export function Token({
     if (!meshRef.current || !sphereMeshRef.current || !shadowMeshRef.current) return;
 
     const state = animRef.current;
+
+    if (layoutTransitioning) {
+      const tile = tileRefs.current[state.currentTileIndex];
+      const skill = skills[state.currentTileIndex];
+      if (tile && skill) {
+        state.stepProgress = 1;
+        state.pos.set(tile.position.x, tile.position.y + skill.height / 2 + 0.25, tile.position.z);
+        meshRef.current.position.copy(state.pos);
+        shadowMeshRef.current.position.set(state.pos.x, state.pos.y - 0.245, state.pos.z);
+        sphereMeshRef.current.scale.set(1, 1, 1);
+      }
+      return;
+    }
 
     if (isReducedMotion) {
       const targetPoint = layoutPoints[targetIndex];

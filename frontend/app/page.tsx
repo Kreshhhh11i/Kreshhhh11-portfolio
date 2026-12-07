@@ -2,6 +2,7 @@ import { Hero } from "@/components/hero/hero";
 import { PhotographyShowcase } from "@/components/photography/photography-showcase";
 import { SigningBox } from "@/components/SigningBox";
 import { ExperienceSection } from "@/components/experience/ExperienceSection";
+import { OpenSourceContributions } from "@/components/experience/OpenSourceContributions";
 import ProjectsSwap from "@/components/projects/ProjectsSwap";
 import { ProjectSectionHeading } from "@/components/projects/ProjectSectionHeading";
 import { SkillsRoad } from "@/components/skills-road/SkillsRoad";
@@ -48,6 +49,15 @@ export default function Home() {
         <SectionFade id="experience" className="scroll-mt-24 w-full relative z-10">
           <div id="exp" className="absolute -top-24 pointer-events-none" />
           <ExperienceSection />
+        </SectionFade>
+
+        {/* Section: Open Source Contributions */}
+        <SectionFade id="open-source" className="scroll-mt-24 w-full flex flex-col gap-6 relative">
+          <div className="flex items-center justify-between border-b border-[var(--line)] border-dashed pb-3">
+            <h2 className="font-ivyora italic font-normal text-xl md:text-2xl text-[var(--ink)]"><ScrollWordReveal text="Open Source Contributions" /></h2>
+            <SectionLabel className="ml-4 text-right font-mono text-[10px] sm:text-xs uppercase tracking-wider text-[var(--muted)]">Open Source</SectionLabel>
+          </div>
+          <Reveal><OpenSourceContributions /></Reveal>
         </SectionFade>
 
         {/* Section: Projects (also aliased as work) */}

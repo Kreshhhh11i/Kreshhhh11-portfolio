@@ -151,6 +151,9 @@ const CardSwap = forwardRef(
       onCardClick,
       onChange,
       onInteractionChange,
+      onGestureStateChange,
+      onDragSwap,
+      caseStudyInteractions = false,
       className = '',
       children
     },
@@ -210,7 +213,10 @@ const CardSwap = forwardRef(
       bounds,
       onCardClick,
       onChange,
-      onInteractionChange
+      onInteractionChange,
+      onGestureStateChange,
+      onDragSwap,
+      caseStudyInteractions
     };
 
     useImperativeHandle(
@@ -271,6 +277,7 @@ const CardSwap = forwardRef(
         tx: 0,
         ty: 0,
         dragged: false,
+        settling: false,
         autoplay: s0.autoplay,
         delay: s0.delay
       };
@@ -420,6 +427,10 @@ const CardSwap = forwardRef(
           for (const card of deck) {
             if (card.top && card.phase === 'rest') card.top = 0;
           }
+          if (state.settling) {
+            state.settling = false;
+            settingsRef.current.onGestureStateChange?.('settled');
+          }
         }
       };
 
@@ -518,8 +529,10 @@ const CardSwap = forwardRef(
         stage.style.transform = `translate(-50%, -50%) scale(${state.scale.toFixed(4)})`;
       };
 
+      let rootBox = root.getBoundingClientRect();
+      const cacheBounds = () => { rootBox = root.getBoundingClientRect(); };
       const local = event => {
-        const box = root.getBoundingClientRect();
+        const box = rootBox;
         return { x: event.clientX - box.left, y: event.clientY - box.top, w: box.width, h: box.height };
       };
 
@@ -544,9 +557,10 @@ const CardSwap = forwardRef(
         const dx = (event.clientX - drag.startX) / state.scale;
         const dy = (event.clientY - drag.startY) / state.scale;
         if (!drag.active) {
-          if (Math.hypot(dx, dy) < 5) return;
+          if (Math.hypot(dx, dy) < 6) return;
           drag.active = true;
           state.dragged = true;
+          s.onGestureStateChange?.('dragging');
           const card = deck[drag.index];
           card.phase = 'drag';
           card.v = { x: 0, y: 0, z: 0, r: 0, p: 0 };
@@ -555,7 +569,9 @@ const CardSwap = forwardRef(
         }
         const card = deck[drag.index];
         const base = slot(0, s);
-        card.x = base.x + dx;
+        // The project stack wraps, but lightly resists pulling past either end.
+        const endResistance = s.caseStudyInteractions && ((drag.index === 0 && dx > 0) || (drag.index === count - 1 && dx < 0));
+        card.x = base.x + (endResistance ? dx * 0.8 : dx);
         card.y = base.y + dy;
         card.z = base.z;
         card.r = clamp(dx * 0.035, -9, 9);
@@ -583,6 +599,7 @@ const CardSwap = forwardRef(
       const onDown = event => {
         const s = settingsRef.current;
         state.dragged = false;
+        if (event.target.closest?.('a, button, input, select, textarea')) return;
         if (!s.draggable || event.button > 0 || count < 2) return;
         const target = event.target.closest?.('[data-swap-index]');
         if (!target || !root.contains(target)) return;
@@ -596,9 +613,7 @@ const CardSwap = forwardRef(
           active: false,
           samples: []
         };
-        try {
-          root.setPointerCapture?.(event.pointerId);
-        } catch {}
+        s.onGestureStateChange?.('pressing');
         s.onInteractionChange?.(true);
         schedule();
       };
@@ -611,10 +626,13 @@ const CardSwap = forwardRef(
         root.style.cursor = '';
         try { root.releasePointerCapture?.(event.pointerId); } catch {}
         if (!drag.active) {
+          settingsRef.current.onGestureStateChange?.('released');
           schedule();
           return;
         }
         const s = settingsRef.current;
+        state.settling = true;
+        s.onGestureStateChange?.('settling');
         const card = deck[drag.index];
         const base = slot(0, s);
         const first = drag.samples[0];
@@ -629,7 +647,11 @@ const CardSwap = forwardRef(
         const fling = Math.hypot(velocity.x, velocity.y);
         const next = deck[state.order[1]];
         if (next) next.nudge = 0;
-        if (event.type !== 'pointercancel' && (distance > Math.min(s.width, s.height) * 0.3 || fling > 700)) {
+        const shouldSwap = s.caseStudyInteractions && event.pointerType !== 'touch'
+          ? Math.abs((event.clientX - drag.startX) / state.scale) > s.width * 0.25 || Math.abs(velocity.x) > 500
+          : distance > Math.min(s.width, s.height) * 0.3 || fling > 700;
+        if (event.type !== 'pointercancel' && shouldSwap) {
+          s.onDragSwap?.();
           const aim = { x: offset.x + velocity.x * 0.12, y: offset.y + velocity.y * 0.12 };
           const length = Math.hypot(aim.x, aim.y) || 1;
           card.phase = 'rest';
@@ -648,6 +670,7 @@ const CardSwap = forwardRef(
       };
 
       const onClick = event => {
+        if (event.target.closest?.('a, button, input, select, textarea')) return;
         if (state.dragged) {
           state.dragged = false;
           return;
@@ -701,7 +724,7 @@ const CardSwap = forwardRef(
       deck.forEach(card => write(card, s0));
       wake();
 
-      const resizeObserver = new ResizeObserver(fit);
+      const resizeObserver = new ResizeObserver(() => { fit(); cacheBounds(); });
       resizeObserver.observe(root);
       const intersectionObserver = new IntersectionObserver(entries => {
         state.inView = entries[entries.length - 1]?.isIntersecting ?? true;
@@ -709,6 +732,7 @@ const CardSwap = forwardRef(
       });
       intersectionObserver.observe(root);
       root.addEventListener('pointermove', onMove);
+      root.addEventListener('pointerenter', cacheBounds);
       root.addEventListener('pointerleave', onLeave);
       root.addEventListener('pointerdown', onDown);
       root.addEventListener('pointerup', onUp);
@@ -726,6 +750,7 @@ const CardSwap = forwardRef(
         resizeObserver.disconnect();
         intersectionObserver.disconnect();
         root.removeEventListener('pointermove', onMove);
+        root.removeEventListener('pointerenter', cacheBounds);
         root.removeEventListener('pointerleave', onLeave);
         root.removeEventListener('pointerdown', onDown);
         root.removeEventListener('pointerup', onUp);
@@ -743,7 +768,10 @@ const CardSwap = forwardRef(
     });
 
     const onKeyDown = event => {
-      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      if (caseStudyInteractions && event.key === 'Enter' && event.target === event.currentTarget) {
+        event.preventDefault();
+        onCardClick?.(null);
+      } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
         event.preventDefault();
         apiRef.current?.next();
       } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
@@ -772,7 +800,7 @@ const CardSwap = forwardRef(
         tabIndex={0}
         role="region"
         aria-roledescription="carousel"
-        aria-label="Card stack"
+        aria-label={caseStudyInteractions ? 'View case study' : 'Card stack'}
         onKeyDown={onKeyDown}
       >
         <div className="card-swap-sizer" aria-hidden="true">

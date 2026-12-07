@@ -1,0 +1,43 @@
+.repository-detail__hero {
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.repository-detail__watermark {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: -24px;
+  width: clamp(180px, 28vw, 260px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  -webkit-mask-image: radial-gradient(circle, #000 48%, transparent 72%);
+  mask-image: radial-gradient(circle, #000 48%, transparent 72%);
+  opacity: 0.075;
+  filter: grayscale(1);
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.repository-detail__hero-main,
+.repository-detail__stats {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-theme="light"] .repository-detail__watermark,
+html.light .repository-detail__watermark {
+  opacity: 0.06;
+  mix-blend-mode: multiply;
+}
+
+@media (max-width: 560px) {
+  .repository-detail__watermark {
+    width: 180px;
+    right: -48px;
+    opacity: 0.05;
+  }
+}

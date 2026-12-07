@@ -65,6 +65,7 @@ interface SceneProps {
   isFlatView: boolean;
   isReducedMotion: boolean;
   introStarted: boolean;
+  layoutTransitioning: boolean;
   isInView?: boolean;
   hoveredTileId: string | null;
   onTileHover: (id: string | null) => void;
@@ -315,6 +316,7 @@ export default function Scene({
   isFlatView,
   isReducedMotion,
   introStarted,
+  layoutTransitioning,
   isInView = true,
   hoveredTileId,
   onTileHover,
@@ -322,6 +324,7 @@ export default function Scene({
   onTokenStepComplete,
   onReady,
 }: SceneProps) {
+  const tileRefs = useRef<(THREE.Group | null)[]>([]);
   const [dpr, setDpr] = useState(1.25);
   const [lightTheme, setLightTheme] = useState(false);
   useEffect(() => {
@@ -415,6 +418,7 @@ export default function Scene({
 
           return (
             <Tile
+              tileRefs={tileRefs}
               key={skill.id}
               skill={skill}
               index={index}
@@ -433,6 +437,8 @@ export default function Scene({
 
       {/* Interactive Hopping Token */}
       <Token
+        tileRefs={tileRefs}
+        layoutTransitioning={layoutTransitioning}
         lightTheme={lightTheme}
         currentIndex={currentIndex}
         targetIndex={targetIndex}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, JetBrains_Mono, Allura } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -37,12 +38,15 @@ export const metadata: Metadata = {
 };
 
 import { SiteShell } from "@/components/shared/SiteShell";
+import { SoundProvider } from "@/components/shared/SoundProvider";
 import { Analytics } from "@vercel/analytics/next";
 
 export default function RootLayout({
   children,
+  projectView,
 }: {
   children: React.ReactNode;
+  projectView: React.ReactNode;
 }) {
   return (
     <html
@@ -58,9 +62,11 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col text-[var(--ink)] bg-[var(--bg)] font-sans overflow-x-hidden" suppressHydrationWarning>
-        <SiteShell>{children}</SiteShell>
-        <Analytics />
+      <body className="min-h-full flex flex-col text-[var(--ink)] bg-[var(--bg)] font-sans overflow-x-clip" suppressHydrationWarning>
+        <SoundProvider>
+          <Suspense fallback={children}><SiteShell projectView={projectView}>{children}</SiteShell></Suspense>
+          <Analytics />
+        </SoundProvider>
       </body>
     </html>
   );

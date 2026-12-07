@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { motion } from "framer-motion";
 import { NAV, NavItem } from "@/lib/nav-config";
+import { useSound } from "@/components/shared/SoundProvider";
 import "./Navbar.css";
 
 const OPEN_CLOSE_EASE = [0.22, 1, 0.36, 1] as const;
@@ -31,6 +32,8 @@ function getNowIST(): string {
 }
 
 export function Navbar() {
+  const { enabled: soundEnabled, toggle: toggleSound, restore: restoreSound } = useSound();
+  useEffect(() => { restoreSound(); }, [restoreSound]);
   useEffect(() => {
     document.documentElement.dataset.navMotionReady = "true";
     window.dispatchEvent(new Event("portfolio:motion-ready"));
@@ -696,6 +699,12 @@ export function Navbar() {
             <span className="clock" suppressHydrationWarning>
               {timeString}
             </span>
+            <button type="button" className="theme sound-toggle" data-sound-toggle onClick={toggleSound} aria-label={soundEnabled ? "Mute sounds" : "Enable sounds"} aria-pressed={soundEnabled}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                {soundEnabled ? <><path d="M15 9a4 4 0 0 1 0 6" /><path d="M18 6a8 8 0 0 1 0 12" /></> : <><path d="m16 9 5 6" /><path d="m21 9-5 6" /></>}
+              </svg>
+            </button>
             <button
               className="theme"
               onClick={toggleTheme}

@@ -25,7 +25,7 @@ export const projects: Project[] = [
     kind: "FULL-STACK PERN",
     status: "ACTIVE",
     description:
-      "A support-ticketing platform with real-time updates.",
+      "An organization-aware helpdesk for managing tickets and team workflows.",
     tags: ["React 19", "Tailwind CSS", "Node.js", "Express", "JWT", "Supabase"],
     cover: "/images/projects/relay.png",
     liveUrl: "https://relay-tms.vercel.app/",
@@ -37,7 +37,7 @@ export const projects: Project[] = [
     kind: "Client ",
     status: "SHIPPED",
     description:
-      "A client project built with React and Tailwind CSS.",
+      "A tailoring showcase with an interactive gallery and WhatsApp enquiries.",
     tags: ["React 19", "Tailwind CSS"],
     cover: "/images/projects/sktailoring.png",
     liveUrl: "https://sktailoring.vercel.app/",
@@ -49,7 +49,7 @@ export const projects: Project[] = [
     kind: "Productivity",
     status: "BUILDING",
     description:
-      "Something new is taking shape. Stay curious.",
+        "A productivity project in development. More details coming soon.",
     tags: ["React", "Express", "Supabase"],
     cover: "/images/projects/sprintly.png",
     repoUrl: "https://github.com/Kreshhhh11i/Sprintly",

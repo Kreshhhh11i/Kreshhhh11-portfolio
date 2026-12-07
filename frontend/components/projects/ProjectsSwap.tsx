@@ -2,11 +2,16 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { useRouter, usePathname } from "next/navigation";
 import CardSwap, { Card } from "@/components/CardSwap/CardSwap";
 import ProjectTimeBar from "./ProjectTimeBar";
 import { projects } from "@/data/projects";
 import { ScrollLineReveal } from "@/components/motion/ScrollLineReveal";
 import { ChipReveal } from "@/components/motion/ChipReveal";
+import { useTerminalTag } from "./useTerminalTag";
+import { TerminalTag } from "./TerminalTag";
+import { useSound } from "@/components/shared/SoundProvider";
 import "./ProjectsSwap.css";
 
 interface CardDimensions {
@@ -18,6 +23,10 @@ interface CardDimensions {
 }
 
 export default function ProjectsSwap() {
+  const router = useRouter();
+  const { play: playSound } = useSound();
+  const pathname = usePathname();
+  const projectOverlayOpen = pathname.startsWith("/projects/");
   const [active, setActive] = useState(0);
   const [stackOpen, setStackOpen] = useState(false);
   const [isPointerHovered, setIsPointerHovered] = useState(false);
@@ -189,6 +198,9 @@ export default function ProjectsSwap() {
   );
 
   const currentProject = projects[active] ?? projects[0];
+  const command = `Click to view more about ${currentProject.name}`;
+  const terminal = useTerminalTag(command);
+  const swipeHintRef = useRef<HTMLSpanElement>(null);
 
   // Action buttons: View Project and GitHub (identical width, Hero-style hover arrow)
   const renderActionButtons = (extraClass: string) => (
@@ -316,15 +328,20 @@ export default function ProjectsSwap() {
         <div className="flex flex-col items-center justify-center w-full">
           <div
             ref={stackContainerRef}
-            className="relative w-full h-[210px] min-[400px]:h-[250px] sm:h-[350px] lg:h-[480px] xl:h-[530px] 2xl:h-[560px] flex items-center justify-center"
+            className={`relative w-full h-[210px] min-[400px]:h-[250px] sm:h-[350px] lg:h-[480px] xl:h-[530px] 2xl:h-[560px] flex items-center justify-center ${isDraggingCard ? "is-dragging" : ""}`}
+            onPointerMove={terminal.move}
+            onPointerDown={(e) => {
+              if (e.pointerType === "touch" && swipeHintRef.current) swipeHintRef.current.style.opacity = "0";
+            }}
             onPointerOver={(e) => {
-              if ((e.target as HTMLElement).closest?.("[data-swap-index]")) {
+              terminal.enter(e);
+              if (e.pointerType === "mouse" && (e.target as HTMLElement).closest?.("[data-swap-index]")) {
                 setIsPointerHovered(true);
               }
             }}
             onPointerOut={(e) => {
-              if ((e.target as HTMLElement).closest?.("[data-swap-index]")) {
-                // Pause only while pointer is inside; resumes seamlessly without resetting time
+              terminal.leave(e);
+              if (e.pointerType === "mouse" && !(e.relatedTarget instanceof Element && e.relatedTarget.closest("[data-swap-index]"))) {
                 setIsPointerHovered(false);
               }
             }}
@@ -355,6 +372,17 @@ export default function ProjectsSwap() {
                 setActive(i);
               }}
               onInteractionChange={setIsDraggingCard}
+              onGestureStateChange={(state) => {
+                terminal.gesture(state);
+              }}
+              onDragSwap={() => playSound("swish")}
+              onCardClick={(index) => {
+                if (index === null || index === active) {
+                  playSound("switch");
+                  router.push(`/projects/${currentProject.slug.toLowerCase()}`, { scroll: false });
+                }
+              }}
+              caseStudyInteractions
               className="projects-swap"
             >
               {projects.map((p, idx) => (
@@ -553,7 +581,19 @@ export default function ProjectsSwap() {
                 </Card>
               ))}
             </CardSwap>
+            <span ref={swipeHintRef} className="project-swipe-hint" aria-hidden="true">‹ swipe ›</span>
+            <span className="sr-only" aria-live="polite">{currentProject.name}</span>
           </div>
+          <TerminalTag state={terminal.state} command={command} typeRun={terminal.typeRun} tagRef={terminal.tagRef} />
+
+          <Link
+            href={`/projects/${currentProject.slug.toLowerCase()}`}
+            scroll={false}
+            className="project-card-more-mobile"
+            aria-label={`View ${currentProject.name} project details`}
+          >
+            View more <span aria-hidden="true">↗</span>
+          </Link>
 
           {/* Time process bar centered directly under the card swap component */}
           <div className="w-full flex justify-center mt-1 lg:mt-4">
@@ -562,7 +602,7 @@ export default function ProjectsSwap() {
               activeIndex={active}
               onSelect={handleSelectProject}
               duration={5200}
-              paused={isDraggingCard || !isTabVisible || !isSectionVisible}
+              paused={projectOverlayOpen || isPointerHovered || isDraggingCard || !isTabVisible || !isSectionVisible}
             />
           </div>
         </div>

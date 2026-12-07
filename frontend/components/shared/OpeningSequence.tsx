@@ -7,9 +7,11 @@ import { EASE_OUT, STAGGER } from "@/lib/motion";
 import "./OpeningSequence.css";
 
 const SECTION_IDS = ["home", "experience", "projects", "skills", "playground", "contact"] as const;
+// Keep the intro complete across client-side route changes, but replay it on a real reload.
+let introCompletedInDocument = false;
 
 export function OpeningSequence({ children }: { children: ReactNode }) {
-  const [curtainDone, setCurtainDone] = useState(false);
+  const [curtainDone, setCurtainDone] = useState(introCompletedInDocument);
   const screenRef = useRef<HTMLDivElement>(null);
   const skipRef = useRef<() => void>(() => {});
 
@@ -42,6 +44,7 @@ export function OpeningSequence({ children }: { children: ReactNode }) {
     const finishCurtain = () => {
       if (curtainFinished || disposed) return;
       curtainFinished = true;
+      introCompletedInDocument = true;
       if (readinessTimeout) clearTimeout(readinessTimeout);
       cleanHoldListeners();
       document.body.style.overflow = originalOverflow;
@@ -362,10 +365,17 @@ export function OpeningSequence({ children }: { children: ReactNode }) {
       activeTimelines.forEach(t => t.kill());
       context.revert();
       document.body.style.overflow = originalOverflow;
-      delete document.documentElement.dataset.heroCue;
-      delete document.documentElement.dataset.heroSettled;
-      delete document.documentElement.dataset.introComplete;
-      delete document.documentElement.dataset.startBackgroundRender;
+      if (introCompletedInDocument) {
+        document.documentElement.dataset.heroCue = "true";
+        document.documentElement.dataset.heroSettled = "true";
+        document.documentElement.dataset.introComplete = "true";
+        document.documentElement.dataset.startBackgroundRender = "true";
+      } else {
+        delete document.documentElement.dataset.heroCue;
+        delete document.documentElement.dataset.heroSettled;
+        delete document.documentElement.dataset.introComplete;
+        delete document.documentElement.dataset.startBackgroundRender;
+      }
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("portfolio:hero-headline-start", onHeadlineStart);
       preference.removeEventListener("change", onPreferenceChange);

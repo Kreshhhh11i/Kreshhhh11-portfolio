@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useIntroFinished } from '@/components/shared/useIntroFinished';
+import { useSound } from '@/components/shared/SoundProvider';
 import './SkillsRoad.css';
 import {
   SKILLS_ROAD_DATA,
@@ -62,6 +63,7 @@ function CategoryIcon({ category }: { category: SkillCategory | 'All' }) {
 }
 
 export function SkillsRoad() {
+  const { play: playSound } = useSound();
   const introFinished = useIntroFinished();
   const [boardMounted, setBoardMounted] = useState(true);
 
@@ -79,6 +81,9 @@ export function SkillsRoad() {
 
   // Layout mode: 'classic' | 'shuffle'
   const [layoutMode, setLayoutMode] = useState<'classic' | 'shuffle'>('classic');
+  const [layoutTransitioning, setLayoutTransitioning] = useState(false);
+  const layoutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (layoutTimerRef.current) clearTimeout(layoutTimerRef.current); }, []);
 
   // Precomputed classic & shuffle layouts
   const classicLayout = useMemo(() => coordsToWorldLayout(getClassicGridCoords()), []);
@@ -268,6 +273,9 @@ export function SkillsRoad() {
   // Layout switcher: staggered morph & token returns to start
   const switchLayout = useCallback(
     (mode: 'classic' | 'shuffle') => {
+      if (layoutTimerRef.current) clearTimeout(layoutTimerRef.current);
+      setLayoutTransitioning(true);
+      layoutTimerRef.current = setTimeout(() => setLayoutTransitioning(false), isReducedMotion ? 0 : 1200);
       setMoveMode('jump');
       if (mode === 'shuffle') {
         setShuffleLayout(coordsToWorldLayout(generateShuffleGridCoords()));
@@ -275,7 +283,7 @@ export function SkillsRoad() {
       setLayoutMode(mode);
       setTargetIndex(0);
     },
-    []
+    [isReducedMotion]
   );
 
   // Keyboard navigation: Space = roll, Left = prev, Right = next
@@ -435,6 +443,7 @@ export function SkillsRoad() {
         {boardMounted && <SceneErrorBoundary onError={handleBoardError}><Scene
           skills={SKILLS_ROAD_DATA}
           layoutPoints={currentLayoutPoints}
+          layoutTransitioning={layoutTransitioning}
           currentIndex={currentIndex}
           targetIndex={targetIndex}
           moveMode={moveMode}
@@ -446,6 +455,7 @@ export function SkillsRoad() {
           hoveredTileId={hoveredTileId}
           onTileHover={setHoveredTileId}
           onTileClick={(idx) => {
+            playSound('switch');
             setMoveMode('jump');
             setTargetIndex(idx);
           }}
