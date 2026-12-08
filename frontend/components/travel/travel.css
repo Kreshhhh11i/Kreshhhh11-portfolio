@@ -1,3 +1,9 @@
+@property --atlas-panel-offset {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .atlas {
   --atlas-paper: var(--bg);
   --atlas-surface: var(--panel);
@@ -159,7 +165,19 @@ html.atlas-open, html.atlas-open body { overflow: hidden; overscroll-behavior: n
   background: var(--atlas-surface); border: 1px solid var(--atlas-edge); border-radius: 10px; padding: 5px;
   color: color-mix(in srgb, var(--atlas-muted) 86%, var(--atlas-blue));
 }
-.atlas-postcard svg { display: block; width: 100%; height: 100%; border: 1px solid var(--atlas-edge); border-radius: 6px; }
+.atlas-postcard img { display: block; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--atlas-edge); border-radius: 6px; }
+.atlas-postcard-button { display: block; width: 100%; height: 100%; cursor: zoom-in; border-radius: 6px; }
+.atlas-postcard-button picture { display: block; width: 100%; height: 100%; }
+.atlas-image-dialog {
+  position: fixed; inset: 0; margin: auto; padding: 0; max-width: none; max-height: none;
+  width: calc(100vw - 32px); border: 1px solid var(--atlas-edge); border-radius: 12px;
+  background: var(--atlas-paper); color: var(--atlas-text); overflow: visible;
+}
+.atlas-image-dialog::backdrop { background: rgba(0, 0, 0, .78); }
+.atlas-image-dialog-content { display: block; width: 100%; padding: 12px; text-align: left; cursor: zoom-out; }
+.atlas-image-dialog picture { display: block; }
+.atlas-image-dialog img { width: 100%; height: auto; max-height: calc(100dvh - 110px); object-fit: contain; }
+.atlas-image-dialog span { display: block; margin: 12px 0 0; font: italic 22px/1.2 var(--atlas-serif); }
 .atlas-details .atlas-meta { margin-top: 6px; }
 .atlas-place-coordinates { margin-top: 10px; color: var(--atlas-muted); font: 11px/1.5 var(--atlas-mono); letter-spacing: .03em; }
 .atlas-memory { font: italic 23px/1.4 var(--atlas-serif); max-width: 30ch; margin: 19px 0; }
@@ -189,22 +207,26 @@ html.atlas-open, html.atlas-open body { overflow: hidden; overscroll-behavior: n
   .atlas-preview-window { aspect-ratio: 1.45; min-height: 235px; }
   .atlas-now { top: 15px; left: 15px; font-size: 9px; }
   .atlas-north { right: 16px; top: 14px; }
-  .atlas-explorer { --inset: 16px; --drawer-open: clamp(185px, 38dvh, 350px); --drawer: var(--drawer-open); }
-  .atlas-explorer[data-collapsed] { --drawer: 44px; }
+  .atlas-explorer {
+    --inset: 16px; --drawer-open: clamp(185px, 38dvh, 350px);
+    --atlas-panel-offset: 0px; --drawer: calc(var(--drawer-open) - var(--atlas-panel-offset));
+    transition: --atlas-panel-offset .5s cubic-bezier(.22, 1, .36, 1);
+  }
+  .atlas-explorer[data-collapsed] { --atlas-panel-offset: calc(var(--drawer-open) - 44px); }
+  .atlas-explorer[data-panel-dragging] { transition: none; }
   .atlas-explorer::before { display: none; }
   .atlas-explorer .atlas-focus-area { inset: 67px 38px calc(var(--drawer) + 24px) 28px; }
   .atlas-panel, .atlas-panel:has(.atlas-details) {
     inset: auto 0 0; height: var(--drawer-open); width: auto; justify-content: flex-start;
     border-top: 1px solid var(--atlas-edge); border-radius: 18px 18px 0 0; padding: 0 22px max(10px, env(safe-area-inset-bottom));
     background: var(--atlas-paper); pointer-events: auto;
-    transform: translate3d(0, var(--panel-drag, 0px), 0);
-    transition: transform .28s cubic-bezier(.22, 1, .36, 1);
+    transform: translate3d(0, var(--atlas-panel-offset), 0);
   }
-  .atlas-explorer[data-collapsed] .atlas-panel { transform: translate3d(0, var(--panel-drag, calc(100% - 44px)), 0); }
-  .atlas-panel[data-dragging] { transition: none; }
   .atlas-handle { display: grid; place-items: center; height: 32px; width: 88px; align-self: center; flex-shrink: 0; touch-action: none; }
   .atlas-handle i { width: 32px; height: 3px; border-radius: 99px; background: var(--atlas-edge); }
-  .atlas-explorer[data-collapsed] .atlas-panel:not([data-dragging]) .atlas-panel-scroll { visibility: hidden; }
+  .atlas-explorer[data-collapsed] .atlas-panel:not([data-dragging]) .atlas-panel-scroll {
+    visibility: hidden; transition: visibility 0s linear .5s;
+  }
   .atlas-panel h1 { font-size: 38px; }
   .atlas-opening { max-width: none; margin-top: 9px; line-height: 1.6; }
   .atlas-stats { margin: 16px 0; padding-top: 12px; }
@@ -228,5 +250,5 @@ html.atlas-open, html.atlas-open body { overflow: hidden; overscroll-behavior: n
   .atlas-postcard { width: 116px; margin: 8px 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .atlas *, .atlas-preview { animation: none !important; transition: none !important; }
+  .atlas, .atlas *, .atlas-preview { animation: none !important; transition: none !important; }
 }

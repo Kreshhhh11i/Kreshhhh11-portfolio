@@ -19,7 +19,7 @@ function focusHeading(node: HTMLHeadingElement | null) { node?.focus({ preventSc
 function PlaceDetails({ place, back }: { place: TravelPlace; back: () => void }) {
   return <>
     <button className="atlas-all" onClick={back}>← All places</button>
-    <TravelIllustration scene={place.scene} name={place.name} />
+    <TravelIllustration id={place.id} name={place.name} />
     <h1 tabIndex={-1} ref={focusHeading}>{place.name}</h1>
     <p className="atlas-meta">{[place.locality, place.state, place.country].filter(Boolean).join(" · ")}</p>
     <p className="atlas-place-coordinates" aria-label="Place coordinates">
@@ -60,6 +60,7 @@ export function TravelExplorer({ intercepted = false }: { intercepted?: boolean 
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
+  const explorerRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const panelDrag = useRef<{ id: number; startY: number; startOffset: number; maxOffset: number; moved: boolean } | null>(null);
   const suppressHandleClick = useRef(false);
@@ -109,7 +110,7 @@ export function TravelExplorer({ intercepted = false }: { intercepted?: boolean 
       window.dispatchEvent(new Event("portfolio:theme-settled"));
     }
   }
-  return <main className="atlas atlas-explorer" data-collapsed={collapsed || undefined} data-lenis-prevent>
+  return <main ref={explorerRef} className="atlas atlas-explorer" data-collapsed={collapsed || undefined} data-lenis-prevent>
     <TravelMap interactive controls={maps} active={hover} selected={selected} onHover={setHover} onSelect={select} onCoordinates={updateCoordinates} onWave={playWave} />
     <Link href="/#travel" className="atlas-home atlas-control" onClick={event => {
       if (intercepted && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
@@ -143,39 +144,50 @@ export function TravelExplorer({ intercepted = false }: { intercepted?: boolean 
       <button type="button" className="atlas-handle" aria-label={collapsed ? "Expand travel journal" : "Collapse travel journal"}
         aria-expanded={!collapsed} aria-controls="atlas-journal"
         onPointerDown={event => {
-          if (event.button !== 0 || !panelRef.current) return;
+          if (event.button !== 0 || !panelRef.current || !explorerRef.current) return;
           const maxOffset = Math.max(0, panelRef.current.offsetHeight - 44);
-          panelDrag.current = { id: event.pointerId, startY: event.clientY, startOffset: collapsed ? maxOffset : 0, maxOffset, moved: false };
+          const startOffset = parseFloat(getComputedStyle(explorerRef.current).getPropertyValue("--atlas-panel-offset")) || 0;
+          panelDrag.current = { id: event.pointerId, startY: event.clientY, startOffset, maxOffset, moved: false };
           suppressHandleClick.current = false;
           event.currentTarget.setPointerCapture(event.pointerId);
         }}
         onPointerMove={event => {
           const drag = panelDrag.current;
           const panel = panelRef.current;
-          if (!drag || drag.id !== event.pointerId || !panel) return;
+          const explorer = explorerRef.current;
+          if (!drag || drag.id !== event.pointerId || !panel || !explorer) return;
           const delta = event.clientY - drag.startY;
           if (!drag.moved && Math.abs(delta) < 6) return;
           drag.moved = true;
           panel.dataset.dragging = "true";
-          panel.style.setProperty("--panel-drag", `${Math.max(0, Math.min(drag.maxOffset, drag.startOffset + delta))}px`);
+          explorer.dataset.panelDragging = "true";
+          explorer.style.setProperty("--atlas-panel-offset", `${Math.max(0, Math.min(drag.maxOffset, drag.startOffset + delta))}px`);
         }}
         onPointerUp={event => {
           const drag = panelDrag.current;
           const panel = panelRef.current;
-          if (!drag || drag.id !== event.pointerId || !panel) return;
+          const explorer = explorerRef.current;
+          if (!drag || drag.id !== event.pointerId || !panel || !explorer) return;
           panelDrag.current = null;
           if (!drag.moved) return;
           suppressHandleClick.current = true;
           const offset = Math.max(0, Math.min(drag.maxOffset, drag.startOffset + event.clientY - drag.startY));
           flushSync(() => setCollapsed(offset > drag.maxOffset / 2));
           delete panel.dataset.dragging;
-          panel.style.removeProperty("--panel-drag");
+          delete explorer.dataset.panelDragging;
+          // Commit the dragged position before starting the snap transition.
+          void explorer.offsetWidth;
+          explorer.style.removeProperty("--atlas-panel-offset");
         }}
         onPointerCancel={() => {
           panelDrag.current = null;
           if (panelRef.current) {
             delete panelRef.current.dataset.dragging;
-            panelRef.current.style.removeProperty("--panel-drag");
+          }
+          if (explorerRef.current) {
+            delete explorerRef.current.dataset.panelDragging;
+            void explorerRef.current.offsetWidth;
+            explorerRef.current.style.removeProperty("--atlas-panel-offset");
           }
         }}
         onClick={event => {

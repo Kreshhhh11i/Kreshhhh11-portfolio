@@ -75,7 +75,7 @@ export function mountAtlas(root: HTMLElement, interactive: boolean, onError: () 
   }
   function draw(now: number) {
     raf = 0;
-    if (!landReady) return;
+    if (!landReady || !width || !height) return;
     const delta = lastTime ? Math.min(64, now - lastTime) : 16;
     lastTime = now; elapsed += delta;
     if (flight) {
@@ -153,7 +153,7 @@ export function mountAtlas(root: HTMLElement, interactive: boolean, onError: () 
     // The preview can be inside a scaled reveal. Canvas and marker positions
     // must use layout pixels rather than the transformed screen dimensions.
     const nextWidth = parseFloat(rootStyle.width), nextHeight = parseFloat(rootStyle.height);
-    if (!nextWidth || !nextHeight) return;
+    if (!Number.isFinite(nextWidth) || !Number.isFinite(nextHeight) || nextWidth <= 0 || nextHeight <= 0) return;
     // Limit canvas memory and full-screen compositing on high-density phones.
     const nextDpr = Math.min(window.devicePixelRatio || 1, matchMedia("(max-width: 760px)").matches ? 1.5 : 2);
     const nextFrame = {
@@ -162,9 +162,25 @@ export function mountAtlas(root: HTMLElement, interactive: boolean, onError: () 
       width: parseFloat(areaStyle.width),
       height: parseFloat(areaStyle.height),
     };
+    // Hidden or not-yet-laid-out maps can report "auto" or zero dimensions.
+    // Wait for the resize observer to report a usable frame before fitting.
+    if (!Object.values(nextFrame).every(Number.isFinite) || nextFrame.width <= 0 || nextFrame.height <= 0) return;
     if (width === nextWidth && height === nextHeight && dpr === nextDpr &&
       frame.left === nextFrame.left && frame.top === nextFrame.top &&
       frame.width === nextFrame.width && frame.height === nextFrame.height) return;
+    const canvasChanged = width !== nextWidth || height !== nextHeight || dpr !== nextDpr;
+    if (!canvasChanged) {
+      const dx = nextFrame.left + nextFrame.width / 2 - (frame.left + frame.width / 2);
+      const dy = nextFrame.top + nextFrame.height / 2 - (frame.top + frame.height / 2);
+      frame = nextFrame;
+      camera = { ...camera, x: camera.x + dx, y: camera.y + dy };
+      if (flight) {
+        flight.from = { ...flight.from, x: flight.from.x + dx, y: flight.from.y + dy };
+        flight.to = { ...flight.to, x: flight.to.x + dx, y: flight.to.y + dy };
+      }
+      dirty = true; schedule();
+      return;
+    }
     width = nextWidth; height = nextHeight; dpr = nextDpr; frame = nextFrame;
     for (const canvas of [base, overlay]) {
       canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
@@ -193,7 +209,10 @@ export function mountAtlas(root: HTMLElement, interactive: boolean, onError: () 
   function zoom(factor: number) {
     move(zoomAround({ x: frame.left + frame.width / 2, y: frame.top + frame.height / 2 }, factor, flight?.to), 260);
   }
-  function focus(id: string | null) { selected = id; hover = null; move(framing()); }
+  function focus(id: string | null) {
+    selected = id; hover = null;
+    if (width && height) move(framing());
+  }
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(root); resizeObserver.observe(focusArea);
   function activity() {
