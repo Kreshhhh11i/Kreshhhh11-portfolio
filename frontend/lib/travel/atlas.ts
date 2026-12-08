@@ -125,10 +125,10 @@ export function mountAtlas(root: HTMLElement, interactive: boolean, onError: () 
         const fade = Math.min(1, phase * 8, (1 - phase) * 5);
         wave.addColorStop(0, "transparent");
         wave.addColorStop(0.7, "transparent");
-        const color = light ? "191, 58, 18" : "245, 100, 62";
-        wave.addColorStop(0.8, `rgba(${color}, ${0.1 * fade})`);
-        wave.addColorStop(0.89, `rgba(${color}, ${0.38 * fade})`);
-        wave.addColorStop(0.96, `rgba(${color}, ${0.1 * fade})`);
+        const color = light ? "165, 47, 14" : "245, 100, 62";
+        wave.addColorStop(0.8, `rgba(${color}, ${(light ? 0.22 : 0.1) * fade})`);
+        wave.addColorStop(0.89, `rgba(${color}, ${(light ? 0.8 : 0.38) * fade})`);
+        wave.addColorStop(0.96, `rgba(${color}, ${(light ? 0.22 : 0.1) * fade})`);
         wave.addColorStop(1, "transparent");
         waveCtx.fillStyle = wave;
         waveCtx.fillRect(0, 0, width, height);

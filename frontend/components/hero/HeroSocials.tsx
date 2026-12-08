@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 
 interface SocialLink {
   name: string;
@@ -63,8 +63,60 @@ const SOCIAL_LINKS: SocialLink[] = [
   },
 ];
 
+function ShareIcon() {
+  return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+    <path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4" />
+  </svg>;
+}
+
+export function MobileSocialMenu() {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const id = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [open]);
+
+  return <div className="mobile-social-menu" ref={root}
+    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+    onKeyDown={event => {
+      if (event.key === "Escape" && open) {
+        setOpen(false);
+        button.current?.focus({ preventScroll: true });
+      }
+    }}>
+    <button ref={button} type="button" className="mobile-social-trigger" aria-label="Social profiles"
+      aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}><ShareIcon /></button>
+    <div id={id} className="mobile-social-list" data-open={open} inert={!open}>
+      {SOCIAL_LINKS.map((item, index) => <a key={item.name} href={item.url} target="_blank" rel="noopener noreferrer"
+        style={{ "--social-index": index } as React.CSSProperties}>
+        {item.icon}<span>{item.name}</span>
+      </a>)}
+    </div>
+  </div>;
+}
+
 export function HeroSocials() {
   const [isScrolledPastHero, setIsScrolledPastHero] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const [open, setOpen] = useState(false);
+  const linksId = useId();
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px) and (max-width: 1799px)");
+    const update = () => { setCompact(media.matches); setOpen(false); };
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -79,15 +131,32 @@ export function HeroSocials() {
   return (
     <div
       aria-label="Social profiles"
-      className={`hidden min-[1400px]:flex fixed top-[14px] right-6 xl:right-8 2xl:right-12 z-50 h-[56px] items-center gap-2.5 px-3 rounded-full border border-[var(--line)] bg-[var(--nav-bg)] backdrop-blur-[16px] shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+      className={`hero-socials hidden min-[1024px]:flex fixed top-[14px] right-6 xl:right-8 2xl:right-12 z-50 h-[56px] items-center gap-2.5 px-3 rounded-full border border-[var(--line)] bg-[var(--nav-bg)] backdrop-blur-[16px] shadow-[0_14px_34px_-14px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] ${
         isScrolledPastHero
           ? "opacity-0 pointer-events-none -translate-y-3"
           : "opacity-100 pointer-events-auto translate-y-0"
       }`}
+      data-open={open}
+      onPointerEnter={event => { if (compact && event.pointerType !== "touch") setOpen(true); }}
+      onPointerLeave={event => {
+        if (compact && !event.currentTarget.querySelector(":focus-visible")) setOpen(false);
+      }}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+      onKeyDown={event => {
+        if (event.key === "Escape") {
+          setOpen(false);
+          event.currentTarget.querySelector<HTMLButtonElement>(".hero-social-trigger")?.focus();
+        }
+      }}
     >
-      {SOCIAL_LINKS.map((item) => (
+      <button type="button" className="hero-social-trigger hero-social-btn" aria-label="Social profiles" style={compact ? undefined : { display: "none" }}
+        aria-expanded={open} aria-controls={linksId} onClick={() => setOpen(value => !value)}>
+        <ShareIcon />
+      </button>
+      <div id={linksId} className="hero-social-links" style={compact ? undefined : { display: "flex" }} inert={isScrolledPastHero || (compact && !open)}>
+      {SOCIAL_LINKS.map((item, index) => (
+        <div className="hero-social-item" key={item.name} style={{ "--social-index": index } as React.CSSProperties}>
         <a
-          key={item.name}
           href={item.url}
           target="_blank"
           rel="noopener noreferrer"
@@ -96,7 +165,9 @@ export function HeroSocials() {
         >
           {item.icon}
         </a>
+        </div>
       ))}
+      </div>
     </div>
   );
 }

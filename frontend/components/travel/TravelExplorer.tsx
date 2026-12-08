@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { groups, home, places, roles, totals, type TravelPlace } from "@/data/travel";
 import { distanceKm } from "@/lib/travel/geometry";
@@ -59,6 +60,9 @@ export function TravelExplorer({ intercepted = false }: { intercepted?: boolean 
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
+  const panelDrag = useRef<{ id: number; startY: number; startOffset: number; maxOffset: number; moved: boolean } | null>(null);
+  const suppressHandleClick = useRef(false);
   const reduced = useReducedMotion();
   const place = places.find(p => p.id === selected);
   const focusOverview = useRef(false);
@@ -135,9 +139,52 @@ export function TravelExplorer({ intercepted = false }: { intercepted?: boolean 
       </svg>
     </button>
     </div>
-    <aside className="atlas-panel" aria-label="Travel journal">
+    <aside className="atlas-panel" aria-label="Travel journal" ref={panelRef}>
       <button type="button" className="atlas-handle" aria-label={collapsed ? "Expand travel journal" : "Collapse travel journal"}
-        aria-expanded={!collapsed} aria-controls="atlas-journal" onClick={() => setCollapsed(!collapsed)}><i /></button>
+        aria-expanded={!collapsed} aria-controls="atlas-journal"
+        onPointerDown={event => {
+          if (event.button !== 0 || !panelRef.current) return;
+          const maxOffset = Math.max(0, panelRef.current.offsetHeight - 44);
+          panelDrag.current = { id: event.pointerId, startY: event.clientY, startOffset: collapsed ? maxOffset : 0, maxOffset, moved: false };
+          suppressHandleClick.current = false;
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={event => {
+          const drag = panelDrag.current;
+          const panel = panelRef.current;
+          if (!drag || drag.id !== event.pointerId || !panel) return;
+          const delta = event.clientY - drag.startY;
+          if (!drag.moved && Math.abs(delta) < 6) return;
+          drag.moved = true;
+          panel.dataset.dragging = "true";
+          panel.style.setProperty("--panel-drag", `${Math.max(0, Math.min(drag.maxOffset, drag.startOffset + delta))}px`);
+        }}
+        onPointerUp={event => {
+          const drag = panelDrag.current;
+          const panel = panelRef.current;
+          if (!drag || drag.id !== event.pointerId || !panel) return;
+          panelDrag.current = null;
+          if (!drag.moved) return;
+          suppressHandleClick.current = true;
+          const offset = Math.max(0, Math.min(drag.maxOffset, drag.startOffset + event.clientY - drag.startY));
+          flushSync(() => setCollapsed(offset > drag.maxOffset / 2));
+          delete panel.dataset.dragging;
+          panel.style.removeProperty("--panel-drag");
+        }}
+        onPointerCancel={() => {
+          panelDrag.current = null;
+          if (panelRef.current) {
+            delete panelRef.current.dataset.dragging;
+            panelRef.current.style.removeProperty("--panel-drag");
+          }
+        }}
+        onClick={event => {
+          if (event.detail > 0 && suppressHandleClick.current) {
+            suppressHandleClick.current = false;
+            return;
+          }
+          setCollapsed(value => !value);
+        }}><i /></button>
       <div className="atlas-panel-scroll" id="atlas-journal">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={selected ?? "overview"} className={place ? "atlas-details" : "atlas-overview"}

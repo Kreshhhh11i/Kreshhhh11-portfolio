@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { COMPACT_LAPTOP_QUERY, MOBILE_NAV_QUERY, NAV, NavItem } from "@/lib/nav-config";
 import { applyPortfolioTheme, themeRevealRadius } from "@/lib/theme";
 import { useSound } from "@/components/shared/SoundProvider";
+import { MobileSocialMenu } from "@/components/hero/HeroSocials";
 import "./Navbar.css";
 
 const OPEN_CLOSE_EASE = [0.22, 1, 0.36, 1] as const;
@@ -689,7 +690,10 @@ export function Navbar() {
             </motion.span>
           </a>
 
-          <a className="mobile-monogram" href="#home" aria-label="SK, back to top" onClick={handleBrandClick}>SK</a>
+          <div className="mobile-nav-brand">
+            <a className="mobile-monogram" href="#home" aria-label="SK, back to top" onClick={handleBrandClick}>SK</a>
+            <MobileSocialMenu />
+          </div>
           {(!mounted || isMobile) && (
             <MobileSectionPicker active={currentIdx} complete={pageComplete} navigate={handleNodeClick} />
           )}
