@@ -107,8 +107,8 @@ html.atlas-open, html.atlas-open body { overflow: hidden; overscroll-behavior: n
   width: calc(var(--rail) + 2 * var(--inset) + 80px);
   background: linear-gradient(to right, var(--atlas-paper) 5%, color-mix(in srgb, var(--atlas-paper) 94%, transparent) 52%, transparent);
 }
-.atlas-home, .atlas-theme, .atlas-panel, .atlas-controls, .atlas-credit { position: absolute; z-index: 2; }
-.atlas-home, .atlas-theme { top: max(24px, env(safe-area-inset-top)); }
+.atlas-home, .atlas-top-controls, .atlas-panel, .atlas-controls, .atlas-credit { position: absolute; z-index: 2; }
+.atlas-home, .atlas-top-controls { top: max(24px, env(safe-area-inset-top)); }
 .atlas-control, .atlas-zoom {
   display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;
   border: 1px solid var(--atlas-edge); color: var(--atlas-text); background: color-mix(in srgb, var(--atlas-paper) 91%, transparent);
@@ -118,7 +118,8 @@ html.atlas-open, html.atlas-open body { overflow: hidden; overscroll-behavior: n
 .atlas-home { left: var(--inset); gap: 8px; padding: 0 15px; height: 40px; font: italic 19px/1 var(--atlas-serif); text-decoration: none; }
 .atlas-home svg { transition: transform .3s ease; }
 .atlas-home:is(:hover, :focus-visible) svg { transform: rotate(-45deg); }
-.atlas-theme { right: var(--inset); width: 42px; height: 42px; }
+.atlas-top-controls { right: var(--inset); display: flex; align-items: center; gap: 8px; }
+.atlas-theme, .atlas-sound { width: 42px; height: 42px; }
 .atlas-moon, :root[data-theme="light"] .atlas-sun { display: none; }
 :root[data-theme="light"] .atlas-moon { display: inline; }
 .atlas-panel {
@@ -205,7 +206,7 @@ html.atlas-open, html.atlas-open body { overflow: hidden; overscroll-behavior: n
   .atlas-memory { font-size: 20px; }
   .atlas-distance { clear: both; }
   .atlas-controls { right: 12px; bottom: calc(var(--drawer) + 12px); }
-  .atlas-home, .atlas-theme { top: max(14px, env(safe-area-inset-top)); }
+  .atlas-home, .atlas-top-controls { top: max(14px, env(safe-area-inset-top)); }
   .atlas-credit { bottom: calc(var(--drawer) + 7px); left: 12px; font-size: 8px; }
 }
 @media (max-width: 440px) {

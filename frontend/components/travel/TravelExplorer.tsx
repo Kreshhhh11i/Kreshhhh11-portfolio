@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { groups, home, places, roles, totals, type TravelPlace } from "@/data/travel";
 import { distanceKm } from "@/lib/travel/geometry";
-import { applyPortfolioTheme } from "@/lib/theme";
+import { applyPortfolioTheme, themeRevealRadius } from "@/lib/theme";
 import { useSound } from "@/components/shared/SoundProvider";
 import { restoreCompletedIntro } from "@/components/shared/OpeningSequence";
 import TravelMap, { type MapControls } from "./TravelMap";
@@ -33,30 +33,22 @@ function PlaceDetails({ place, back }: { place: TravelPlace; back: () => void })
 export function TravelExplorer({ intercepted = false }: { intercepted?: boolean }) {
   const maps = useRef<MapControls>(null);
   const themeTransitioning = useRef(false);
-  const { enabled, restore } = useSound();
-  const audio = useRef<HTMLAudioElement | null>(null);
-  const soundEnabled = useRef(enabled);
+  const { enabled, toggle: toggleSound, restore, prepareWave, playWave, stopWave } = useSound();
   useEffect(() => { restore(); }, [restore]);
   useEffect(() => {
-    soundEnabled.current = enabled;
-    if (!enabled && audio.current) { audio.current.pause(); audio.current.currentTime = 0; }
-  }, [enabled]);
-  useEffect(() => {
-    const sound = new Audio("/sounds/travel-radial.mp3");
-    sound.preload = "auto";
-    sound.volume = 0.25;
-    audio.current = sound;
-    const pause = () => { if (document.hidden) sound.pause(); };
+    const pause = () => { if (document.hidden) stopWave(); };
     document.addEventListener("visibilitychange", pause);
-    return () => { document.removeEventListener("visibilitychange", pause); sound.pause(); audio.current = null; };
-  }, []);
-  const playWave = useCallback(() => {
-    const sound = audio.current;
-    if (!soundEnabled.current || !sound || document.hidden) return;
-    sound.pause();
-    sound.currentTime = 0;
-    void sound.play().catch(() => {});
-  }, []);
+    // Direct visits may need a gesture before the browser allows audio.
+    const unlock = () => prepareWave();
+    document.addEventListener("pointerdown", unlock, { once: true });
+    document.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      document.removeEventListener("visibilitychange", pause);
+      document.removeEventListener("pointerdown", unlock);
+      document.removeEventListener("keydown", unlock);
+      stopWave();
+    };
+  }, [prepareWave, stopWave]);
   const coordinateReadout = useRef<HTMLElement>(null);
   const updateCoordinates = useCallback((latitude: number, longitude: number) => {
     if (coordinateReadout.current) {
@@ -93,7 +85,7 @@ export function TravelExplorer({ intercepted = false }: { intercepted?: boolean 
     const rect = button.getBoundingClientRect();
     const x = event.clientX || rect.left + rect.width / 2;
     const y = event.clientY || rect.top + rect.height / 2;
-    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const radius = themeRevealRadius(x, y);
     try {
       const transition = document.startViewTransition(() => {
         document.documentElement.classList.add("theme-switching");
@@ -129,12 +121,20 @@ export function TravelExplorer({ intercepted = false }: { intercepted?: boolean 
         router.push(savedPosition !== null ? "/" : "/#travel", { scroll: savedPosition === null });
       }
     }}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="19" x2="7" y2="7" /><polyline points="17 7 7 7 7 17" /></svg> Home</Link>
+    <div className="atlas-top-controls">
+    <button type="button" className="atlas-sound atlas-control" data-sound-toggle onClick={toggleSound} aria-label={enabled ? "Mute sounds" : "Enable sounds"} aria-pressed={enabled} title={enabled ? "Mute sounds" : "Enable sounds"}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+        {enabled ? <><path d="M15 9a4 4 0 0 1 0 6" /><path d="M18 6a8 8 0 0 1 0 12" /></> : <><path d="m16 9 5 6" /><path d="m21 9-5 6" /></>}
+      </svg>
+    </button>
     <button className="atlas-theme atlas-control" onClick={theme} aria-label="Switch map and portfolio theme" title="Switch theme">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
         <g className="atlas-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></g>
         <path className="atlas-moon" d="M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10Z"/>
       </svg>
     </button>
+    </div>
     <aside className="atlas-panel" aria-label="Travel journal">
       <button type="button" className="atlas-handle" aria-label={collapsed ? "Expand travel journal" : "Collapse travel journal"}
         aria-expanded={!collapsed} aria-controls="atlas-journal" onClick={() => setCollapsed(!collapsed)}><i /></button>

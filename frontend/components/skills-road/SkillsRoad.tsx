@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useIntroFinished } from '@/components/shared/useIntroFinished';
-import { useSound } from '@/components/shared/SoundProvider';
 import './SkillsRoad.css';
 import {
   SKILLS_ROAD_DATA,
@@ -63,7 +62,6 @@ function CategoryIcon({ category }: { category: SkillCategory | 'All' }) {
 }
 
 export function SkillsRoad() {
-  const { play: playSound } = useSound();
   const introFinished = useIntroFinished();
   const [boardMounted, setBoardMounted] = useState(true);
 
@@ -455,7 +453,6 @@ export function SkillsRoad() {
           hoveredTileId={hoveredTileId}
           onTileHover={setHoveredTileId}
           onTileClick={(idx) => {
-            playSound('switch');
             setMoveMode('jump');
             setTargetIndex(idx);
           }}

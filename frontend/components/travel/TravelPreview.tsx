@@ -5,9 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { current, totals } from "@/data/travel";
+import { useSound } from "@/components/shared/SoundProvider";
 const TravelMap = dynamic(() => import("./TravelMap"), { ssr: false });
 
 export function TravelPreview() {
+  const { prepareWave } = useSound();
   const card = useRef<HTMLAnchorElement>(null);
   const [near, setNear] = useState(false);
   const pathname = usePathname();
@@ -21,6 +23,7 @@ export function TravelPreview() {
   return <Link ref={card} href="/travel" scroll={false} prefetch={false} className="atlas atlas-preview content-frame"
     onClick={event => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      prepareWave();
       try {
         sessionStorage.setItem("travel:returnScroll", String(window.scrollY));
         sessionStorage.setItem("nav:scrollY", String(window.scrollY));

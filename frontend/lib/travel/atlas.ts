@@ -152,10 +152,20 @@ export function mountAtlas(root: HTMLElement, interactive: boolean, onError: () 
     viewportOrigin = { x: bounds.left, y: bounds.top };
     // The preview can be inside a scaled reveal. Canvas and marker positions
     // must use layout pixels rather than the transformed screen dimensions.
-    width = parseFloat(rootStyle.width); height = parseFloat(rootStyle.height);
-    if (!width || !height) return;
+    const nextWidth = parseFloat(rootStyle.width), nextHeight = parseFloat(rootStyle.height);
+    if (!nextWidth || !nextHeight) return;
     // Limit canvas memory and full-screen compositing on high-density phones.
-    dpr = Math.min(window.devicePixelRatio || 1, matchMedia("(max-width: 760px)").matches ? 1.5 : 2);
+    const nextDpr = Math.min(window.devicePixelRatio || 1, matchMedia("(max-width: 760px)").matches ? 1.5 : 2);
+    const nextFrame = {
+      left: parseFloat(areaStyle.left),
+      top: parseFloat(areaStyle.top),
+      width: parseFloat(areaStyle.width),
+      height: parseFloat(areaStyle.height),
+    };
+    if (width === nextWidth && height === nextHeight && dpr === nextDpr &&
+      frame.left === nextFrame.left && frame.top === nextFrame.top &&
+      frame.width === nextFrame.width && frame.height === nextFrame.height) return;
+    width = nextWidth; height = nextHeight; dpr = nextDpr; frame = nextFrame;
     for (const canvas of [base, overlay]) {
       canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
       canvas.getContext("2d")!.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -164,12 +174,6 @@ export function mountAtlas(root: HTMLElement, interactive: boolean, onError: () 
       waveCanvas.width = Math.round(width * dpr); waveCanvas.height = Math.round(height * dpr);
       waveCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    frame = {
-      left: parseFloat(areaStyle.left),
-      top: parseFloat(areaStyle.top),
-      width: parseFloat(areaStyle.width),
-      height: parseFloat(areaStyle.height),
-    };
     widths = labels.map(label => label.offsetWidth);
     flight = undefined; camera = framing(); dirty = true; schedule();
   }

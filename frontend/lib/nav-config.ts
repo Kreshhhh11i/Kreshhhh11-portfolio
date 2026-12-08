@@ -1,3 +1,6 @@
+export const MOBILE_NAV_QUERY = "(width < 1024px)";
+export const COMPACT_LAPTOP_QUERY = "(min-width: 1024px) and (max-width: 1260px)";
+
 export const NAV = [
   { id: "home",       label: "Home",       hash: "a1f3c9e", msg: "init: say hello" },
   { id: "exp",        label: "Exp",        hash: "7be20d4", msg: "work: journey & roles" },

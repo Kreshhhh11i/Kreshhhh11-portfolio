@@ -378,7 +378,8 @@ export default function ProjectsSwap() {
               onDragSwap={() => playSound("swish")}
               onCardClick={(index) => {
                 if (index === null || index === active) {
-                  playSound("switch");
+                  // Enter activates the stack directly; pointer clicks use the global sound.
+                  if (index === null) playSound("switch");
                   router.push(`/projects/${currentProject.slug.toLowerCase()}`, { scroll: false });
                 }
               }}
@@ -589,10 +590,14 @@ export default function ProjectsSwap() {
           <Link
             href={`/projects/${currentProject.slug.toLowerCase()}`}
             scroll={false}
-            className="project-card-more-mobile"
+            className="project-card-more-mobile group"
             aria-label={`View ${currentProject.name} project details`}
           >
-            View more <span aria-hidden="true">↗</span>
+            View more
+            <svg className="transition-transform duration-300 group-hover:rotate-45 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="5" y1="19" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
           </Link>
 
           {/* Time process bar centered directly under the card swap component */}

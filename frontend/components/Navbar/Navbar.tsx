@@ -3,8 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { motion } from "framer-motion";
-import { NAV, NavItem } from "@/lib/nav-config";
-import { applyPortfolioTheme } from "@/lib/theme";
+import { COMPACT_LAPTOP_QUERY, MOBILE_NAV_QUERY, NAV, NavItem } from "@/lib/nav-config";
+import { applyPortfolioTheme, themeRevealRadius } from "@/lib/theme";
 import { useSound } from "@/components/shared/SoundProvider";
 import "./Navbar.css";
 
@@ -34,6 +34,85 @@ const timeFormatter = new Intl.DateTimeFormat("en-GB", {
   hour12: false,
 });
 
+function mobileLabel(item: NavItem) {
+  if (item.id === "exp") return "Experience";
+  return item.label;
+}
+
+function MobileSectionPicker({ active, complete, navigate }: {
+  active: number;
+  complete: boolean;
+  navigate: (event: React.MouseEvent<HTMLAnchorElement>, id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const picker = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const current = NAV[active];
+
+  useEffect(() => {
+    if (!open) return;
+    const dismissOutside = (event: PointerEvent) => {
+      if (!picker.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [open]);
+
+  return (
+    <div className="mobile-section-picker" ref={picker}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={event => {
+        if (open && event.key === "Escape") {
+          setOpen(false);
+          trigger.current?.focus({ preventScroll: true });
+        }
+      }}>
+      <button type="button" className="mobile-section-trigger" ref={trigger}
+        aria-expanded={open} aria-controls="mobile-section-list"
+        aria-label={`Choose section, current section: ${mobileLabel(current)}`}
+        onClick={() => setOpen(value => !value)}>
+        <span className="mobile-section-reel" aria-hidden="true">
+          {NAV.map((item, index) => (
+            <span key={item.id} className="mobile-section-face"
+              data-position={index === active ? "current" : index < active ? "below" : "above"}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{sectionIcons[item.id]}</svg>
+              {mobileLabel(item)}
+            </span>
+          ))}
+        </span>
+        <svg className="section-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m2 4 4 4 4-4" /></svg>
+      </button>
+      <ul id="mobile-section-list" className="mobile-section-list" data-open={open} inert={!open} data-lenis-prevent>
+        {NAV.map((item, index) => (
+          <li key={item.id}>
+            <a href={`#${item.id === "exp" ? "experience" : item.id}`}
+              aria-current={index === active ? "location" : undefined}
+              onClick={event => {
+                setOpen(false);
+                trigger.current?.focus({ preventScroll: true });
+                navigate(event, item.id);
+              }}>
+              <span className="mobile-section-number" data-completed={index < active || complete} aria-hidden="true">
+                <svg className="mobile-section-ring" viewBox="0 0 32 32" fill="none" aria-hidden="true"
+                  style={{ "--section-index": index } as React.CSSProperties}>
+                  <circle cx="16" cy="16" r="15" pathLength="1" />
+                </svg>
+                <span>{String(index).padStart(2, "0")}</span>
+                <svg width="16" height="16" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path pathLength="1" d="M3.2 6.3l2 2 3.6-4.2" />
+                </svg>
+              </span>
+              {mobileLabel(item)}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function getNowIST(): string {
   const now = new Date();
   const parts = timeFormatter.formatToParts(now);
@@ -52,6 +131,7 @@ export function Navbar() {
     return () => { delete document.documentElement.dataset.navMotionReady; };
   }, []);
   const [currentIdx, setCurrentIdx] = useState<number>(0);
+  const [pageComplete, setPageComplete] = useState(false);
   // Never render a placeholder like 00:00:00. Empty initially, populated in layout effect before paint.
   const [timeString, setTimeString] = useState<string>("");
   const [theme, setTheme] = useState<"dark" | "light">("dark");
@@ -61,18 +141,8 @@ export function Navbar() {
   const [showToast, setShowToast] = useState<boolean>(false);
   const [isCompact, setIsCompact] = useState<boolean>(false);
   const [isHoverExpanded, setIsHoverExpanded] = useState<boolean>(false);
-  const [isMobile, setIsMobile] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      return window.innerWidth <= 1000;
-    }
-    return false;
-  });
-  const [isSmallMobile, setIsSmallMobile] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      return window.innerWidth <= 360;
-    }
-    return false;
-  });
+  const [isMobile, setIsMobile] = useState(false);
+  const [isSmallMobile, setIsSmallMobile] = useState(false);
 
   // Exact measured widths for continuous, zero-snap animations
   const [labelWidths, setLabelWidths] = useState<number[]>(DEFAULT_LABEL_WIDTHS);
@@ -91,6 +161,7 @@ export function Navbar() {
   const targetsRef = useRef<number[]>([]);
   const lastPRef = useRef<number[]>(new Array(NAV.length - 1).fill(-1));
   const lastIdxRef = useRef<number>(0);
+  const pageCompleteRef = useRef(false);
   const rafIdRef = useRef<number | null>(null);
   const measureTopsRef = useRef<() => void>(() => {});
   const isCompactRef = useRef<boolean>(false);
@@ -106,7 +177,7 @@ export function Navbar() {
 
     const updateMobile = () => {
       const w = window.innerWidth;
-      setIsMobile(w <= 1000);
+      setIsMobile(window.matchMedia(MOBILE_NAV_QUERY).matches);
       setIsSmallMobile(w <= 360);
     };
     updateMobile();
@@ -139,7 +210,7 @@ export function Navbar() {
       }
     } catch {}
 
-    const compactFlag = htmlNav === "compact" || scrollY > 80;
+    const compactFlag = window.matchMedia(COMPACT_LAPTOP_QUERY).matches || htmlNav === "compact" || scrollY > 80;
     isCompactRef.current = compactFlag;
     setIsCompact(compactFlag);
 
@@ -183,7 +254,9 @@ export function Navbar() {
       setTimeString(getNowIST());
     }, 1000);
 
+    const mobileLayout = window.matchMedia(MOBILE_NAV_QUERY);
     const measureWidths = () => {
+      if (mobileLayout.matches) return;
       const measured = textRefs.current.map((el, i) => {
         if (!el) return DEFAULT_LABEL_WIDTHS[i];
         return Math.ceil(el.getBoundingClientRect().width);
@@ -207,12 +280,13 @@ export function Navbar() {
 
     // Scroll calculation logic
     let maxScroll = 0;
+    const laptopLayout = window.matchMedia(COMPACT_LAPTOP_QUERY);
     const measureTops = () => {
       const currentScrollY = window.scrollY || document.documentElement.scrollTop || 0;
       const innerHeight = window.innerHeight;
       const scrollHeight = document.documentElement.scrollHeight;
       maxScroll = Math.max(0, scrollHeight - innerHeight);
-      const offset = 96;
+      const offset = innerHeight / 2;
 
       const rawTops = NAV.map((item) => {
         const el = document.getElementById(item.id === "exp" ? "experience" : item.id);
@@ -223,19 +297,17 @@ export function Navbar() {
 
       targetsRef.current = rawTops.map((top, i) => {
         if (i === 0) return 0;
-        if (i === rawTops.length - 1) {
-          return Math.min(Math.max(0, top - offset), maxScroll);
-        }
-        return Math.min(
-          Math.max(0, top - offset),
-          Math.max(0, maxScroll - (rawTops.length - 1 - i) * 60)
-        );
+        return Math.min(Math.max(0, top - offset), maxScroll);
       });
     };
     measureTopsRef.current = measureTops;
 
     const updateScroll = () => {
       const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+      // Transformed content can change the scroll extent without resizing the body.
+      if (maxScroll !== Math.max(0, document.documentElement.scrollHeight - window.innerHeight)) {
+        measureTops();
+      }
       const targets = targetsRef.current;
 
       // Guard against frame lag before scroll restoration or before ready
@@ -245,7 +317,7 @@ export function Navbar() {
 
       // Hysteresis for compact mode
       const currentCompact = isCompactRef.current;
-      const shouldCompact = currentCompact ? scrollY > 40 : scrollY > 80;
+      const shouldCompact = laptopLayout.matches || (currentCompact ? scrollY > 40 : scrollY > 80);
       if (shouldCompact !== currentCompact) {
         isCompactRef.current = shouldCompact;
         setIsCompact(shouldCompact);
@@ -260,17 +332,23 @@ export function Navbar() {
 
       if (!targets.length) return;
 
+      const atEnd = maxScroll > 0 && scrollY >= maxScroll - 1;
+      if (atEnd !== pageCompleteRef.current) {
+        pageCompleteRef.current = atEnd;
+        setPageComplete(atEnd);
+      }
+
       let idx = 0;
       let frac = 0;
 
       if (scrollY <= 0) {
         idx = 0;
         frac = 0;
-      } else if (maxScroll > 0 && scrollY >= maxScroll - 15) {
+      } else if (atEnd) {
         idx = targets.length - 1;
         frac = 0;
       } else {
-        for (let i = 0; i < targets.length - 1; i++) {
+        for (let i = 0; i < targets.length; i++) {
           // Browser scroll positions are rounded, but measured section tops may be fractional.
           if (scrollY + 1 >= targets[i]) {
             idx = i;
@@ -287,6 +365,12 @@ export function Navbar() {
       }
 
       const progress = idx + frac;
+      if (mobileLayout.matches) {
+        const last = targets.length - 1;
+        const finalFraction = (scrollY - targets[last]) / Math.max(1, maxScroll - targets[last]);
+        const steps = atEnd ? targets.length : idx === last ? last + Math.max(0, finalFraction) : progress;
+        navRef.current?.style.setProperty("--scroll-steps", String(steps));
+      }
 
       // Update segment lines and HEAD dots with direct DOM properties
       for (let k = 0; k < NAV.length - 1; k++) {
@@ -343,7 +427,7 @@ export function Navbar() {
           }
 
           // Show each section's message once, while moving down the page.
-          if (window.innerWidth <= 1000 && idx > prevIdx && !shownToastSectionsRef.current.has(NAV[idx].id)) {
+          if (mobileLayout.matches && idx > prevIdx && !shownToastSectionsRef.current.has(NAV[idx].id)) {
             shownToastSectionsRef.current.add(NAV[idx].id);
             setToastItem(NAV[idx]);
             setShowToast(true);
@@ -445,10 +529,7 @@ export function Navbar() {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX || rect.left + rect.width / 2;
     const y = e.clientY || rect.top + rect.height / 2;
-    const endRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
+    const endRadius = themeRevealRadius(x, y);
 
     try {
       const transition = document.startViewTransition(() => {
@@ -509,9 +590,10 @@ export function Navbar() {
     e.preventDefault();
     e.stopPropagation();
     try {
-      sessionStorage.setItem("nav:compact", "false");
+      const compact = window.matchMedia(COMPACT_LAPTOP_QUERY).matches;
+      sessionStorage.setItem("nav:compact", String(compact));
       sessionStorage.setItem("nav:active", "home");
-      document.documentElement.setAttribute("data-nav", "expanded");
+      document.documentElement.setAttribute("data-nav", compact ? "compact" : "expanded");
       document.documentElement.setAttribute("data-nav-active", "home");
     } catch {}
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -550,6 +632,7 @@ export function Navbar() {
       <div className="nav-wrap">
         <nav
           className={`nav ${!isExpanded ? "compact" : ""}`}
+          style={{ "--section-count": NAV.length } as React.CSSProperties}
           suppressHydrationWarning
           aria-label="Main"
           ref={navRef}
@@ -606,6 +689,12 @@ export function Navbar() {
             </motion.span>
           </a>
 
+          <a className="mobile-monogram" href="#home" aria-label="SK, back to top" onClick={handleBrandClick}>SK</a>
+          {(!mounted || isMobile) && (
+            <MobileSectionPicker active={currentIdx} complete={pageComplete} navigate={handleNodeClick} />
+          )}
+          <span className="mobile-scroll-track" aria-hidden="true"><span /></span>
+
           {/* Graph Steps (hover zone between Home and Contact) */}
           <ul
             className="graph"
@@ -613,8 +702,8 @@ export function Navbar() {
           >
             {NAV.map((item, index) => {
               const isCurrent = currentIdx === index;
-              const isPassed = currentIdx > index;
               const isLast = index === NAV.length - 1;
+              const isPassed = currentIdx > index || (isLast && pageComplete);
               const showLabel = isExpanded || isCurrent;
               const targetWidth = isCurrent
                 ? (isSmallMobile && item.id === "playground" ? 36 : CURRENT_LABEL_WIDTHS[index])
@@ -723,6 +812,7 @@ export function Navbar() {
 
           {/* Tools: Clock + Theme Switcher */}
           <div className="tools">
+            <span className="mobile-nav-time" suppressHydrationWarning>{timeString && `${timeString.slice(0, 5)} IST`}</span>
             <span className="clock" suppressHydrationWarning>
               {timeString}
             </span>

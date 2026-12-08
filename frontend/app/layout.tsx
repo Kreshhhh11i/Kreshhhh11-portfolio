@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Geist, JetBrains_Mono, Allura } from "next/font/google";
 import localFont from "next/font/local";
+import { COMPACT_LAPTOP_QUERY, MOBILE_NAV_QUERY } from "@/lib/nav-config";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -58,7 +59,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("portfolio-theme")||"dark";document.documentElement.setAttribute("data-theme",t);if(t==="light")document.documentElement.classList.add("light");else document.documentElement.classList.remove("light");var isMobile=window.innerWidth<=1000;if(isMobile)document.documentElement.setAttribute("data-mobile","true");var c=sessionStorage.getItem("nav:compact");var isCompact=isMobile||(c!==null?(c==="true"||c==="1"):(window.scrollY>80));document.documentElement.setAttribute("data-nav",isCompact?"compact":"expanded");var a=sessionStorage.getItem("nav:active");document.documentElement.setAttribute("data-nav-active",a||"home");}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem("portfolio-theme")||"dark";document.documentElement.setAttribute("data-theme",t);if(t==="light")document.documentElement.classList.add("light");else document.documentElement.classList.remove("light");var isMobile=window.matchMedia(${JSON.stringify(MOBILE_NAV_QUERY)}).matches;if(isMobile)document.documentElement.setAttribute("data-mobile","true");var c=sessionStorage.getItem("nav:compact");var isCompact=isMobile||window.matchMedia(${JSON.stringify(COMPACT_LAPTOP_QUERY)}).matches||(c!==null?(c==="true"||c==="1"):(window.scrollY>80));document.documentElement.setAttribute("data-nav",isCompact?"compact":"expanded");var a=sessionStorage.getItem("nav:active");document.documentElement.setAttribute("data-nav-active",a||"home");}catch(e){}})();`,
           }}
         />
       </head>
