@@ -40,7 +40,7 @@ export function mountAtlas(root: HTMLElement, interactive: boolean, onError: () 
   function framing(): Camera {
     const index = places.findIndex(p => p.id === selected);
     if (index < 0) return fit(coordinates, frame, interactive ? "overview" : "preview");
-    return fit([coordinates[origin], coordinates[index]], frame, "detail");
+    return fit([coordinates[index]], frame, "detail");
   }
   function schedule() {
     if (!disposed && !raf && visible && !document.hidden) raf = requestAnimationFrame(draw);

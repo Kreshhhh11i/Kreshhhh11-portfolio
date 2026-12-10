@@ -131,8 +131,23 @@ export const TECH_SVGS: Record<string, string> = {
 </defs>
 </svg>`,
 
-  start: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><polygon points="32,22 78,50 32,78" fill="#10b981"/></svg>`,
+  start: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    <defs><path id="spark" d="M0-10 3-3 10 0 3 3 0 10-3 3-10 0-3-3Z"/></defs>
+    <g fill="#f3e9d8">
+      <use href="#spark" transform="translate(15 50) scale(.85)"/>
+      <use href="#spark" transform="translate(38 50)"/>
+      <use href="#spark" transform="translate(53 24)"/>
+      <use href="#spark" transform="translate(53 76)"/>
+    </g>
+    <use href="#spark" transform="translate(76 50) scale(1.65)" fill="#ff6743"/>
+  </svg>`,
 
-  finish: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#f5643e" d="M20 12h6v76h-6z"/><path fill="#ffffff" d="M26 14h48v36H26z"/><path fill="#000000" d="M26 14h12v12H26zm24 0h12v12H50zm-12 12h12v12H38zm24 0h12v12H62zm-24 12h12v12H26zm24 0h12v12H50z"/><path fill="#f5643e" d="M26 50h48v4H26z"/></svg>`,
+  finish: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    <g transform="skewX(-8)">
+      <path d="M30 89V17" stroke="#ff6743" stroke-width="7" stroke-linecap="round"/>
+      <path d="M32 17q14-8 28 0t28 0v40q-14 8-28 0t-28 0Z" fill="#f3e9d8"/>
+      <path d="M32 17q7-4 14-4v20q-7 0-14 4Zm28 0q7 4 14 4v20q-7 0-14-4ZM46 33q7 0 14 4v20q-7-4-14-4Zm28 8q7 0 14-4v20q-7 4-14 4Z" fill="#29231c"/>
+    </g>
+  </svg>`,
 };
 

@@ -69,7 +69,8 @@ export function SkillsRoad() {
     // Preload Scene chunk in background while intro plays
     void import('./Scene');
   }, []);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const starsRef = useRef<HTMLDivElement>(null);
   const diceIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const categoryMenuRef = useRef<HTMLDivElement>(null);
   const categoryButtonRef = useRef<HTMLButtonElement>(null);
@@ -138,7 +139,8 @@ export function SkillsRoad() {
   const [diceValue, setDiceValue] = useState<number>(1);
 
   // Viewport & performance
-  const [isInView, setIsInView] = useState(true);
+  const [skyReady, setSkyReady] = useState(false);
+  const [isInView, setIsInView] = useState(false);
   const [boardReady, setBoardReady] = useState(false);
   const [boardFailed, setBoardFailed] = useState(false);
   const [takingLonger, setTakingLonger] = useState(false);
@@ -176,24 +178,32 @@ export function SkillsRoad() {
     }
   }, []);
 
-  // IntersectionObserver to pause when offscreen and trigger intro drop-in
+  // Fetch the decorative textures on approach, independently of the WebGL warmup.
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsInView(entry.isIntersecting);
-        if (entry.isIntersecting && !introStarted) {
-          setIntroStarted(true);
-        }
-      },
-      { threshold: 0.15 }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [introStarted]);
+    const board = boardRef.current;
+    if (!board) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setSkyReady(true);
+      setIsInView(true);
+      setIntroStarted(true);
+      return;
+    }
+    const approaching = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setSkyReady(true);
+      approaching.disconnect();
+    }, { rootMargin: '400px 0px' });
+    const visible = new IntersectionObserver(([entry]) => {
+      setIsInView(entry.isIntersecting);
+      if (entry.isIntersecting) setIntroStarted(true);
+    });
+    approaching.observe(board);
+    visible.observe(board);
+    return () => {
+      approaching.disconnect();
+      visible.disconnect();
+    };
+  }, []);
 
   // Roll the dice handler
   const rollDice = useCallback(() => {
@@ -316,7 +326,6 @@ export function SkillsRoad() {
 
   return (
     <div
-      ref={containerRef}
       className="w-full max-w-full overflow-hidden flex flex-col gap-4 sm:gap-5 select-none relative"
       aria-label="3D Skills Board Game"
     >
@@ -437,8 +446,10 @@ export function SkillsRoad() {
       </div>
 
       {/* 3D CANVAS VIEWPORT (Clean container without corner edges or hover glow) */}
-      <div className="skills-board content-frame w-full h-[390px] sm:h-[520px] md:h-[620px] overflow-hidden touch-none">
+      <div ref={boardRef} data-sky-ready={skyReady} className="skills-board content-frame w-full h-[390px] sm:h-[520px] md:h-[620px] overflow-hidden touch-none">
+        <div ref={starsRef} className="skills-stars" data-drifting={boardReady && isInView && !boardFailed} aria-hidden="true" />
         {boardMounted && <SceneErrorBoundary onError={handleBoardError}><Scene
+          starsRef={starsRef}
           skills={SKILLS_ROAD_DATA}
           layoutPoints={currentLayoutPoints}
           layoutTransitioning={layoutTransitioning}

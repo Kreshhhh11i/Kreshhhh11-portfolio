@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TECH_SVGS } from './techSvgs';
 
 const textureCache = new Map<string, THREE.CanvasTexture>();
-const CACHE_VERSION = 'v6_svg_root_dimensions';
+const CACHE_VERSION = 'v8_path_marks';
 
 function drawRoundedRectPath(
   ctx: CanvasRenderingContext2D,

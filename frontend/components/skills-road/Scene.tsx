@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
 import * as THREE from 'three';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, Environment, PerformanceMonitor, AdaptiveDpr } from '@react-three/drei';
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
-import { easing } from 'maath';
 import { SkillItem, SkillCategory } from './data';
 import { TileLayoutPoint, TILE_SPACING } from './layouts';
 import { Tile } from './Tile';
@@ -56,6 +55,7 @@ function Board() {
 }
 
 interface SceneProps {
+  starsRef: React.RefObject<HTMLDivElement | null>;
   skills: SkillItem[];
   layoutPoints: TileLayoutPoint[];
   currentIndex: number;
@@ -139,20 +139,27 @@ function BoardGrid() {
   );
 }
 
+const VIEW_TRANSITION_MS = 650;
+const FLAT_UP = new THREE.Vector3(0, 0, -1);
+
 function CameraRig({
   isFlatView,
   isReducedMotion,
+  starsRef,
 }: {
   isFlatView: boolean;
   isReducedMotion: boolean;
+  starsRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  const { camera, size } = useThree();
-  const controlsRef = useRef<any>(null);
-  const isTransitioning = useRef(false);
-  const targetPos = useRef(new THREE.Vector3());
-  const targetUp = useRef(new THREE.Vector3(0, 1, 0));
-  const prevFlatView = useRef(isFlatView);
-  const isUserInteracting = useRef(false);
+  const { camera, size, invalidate } = useThree();
+  const controlsRef = useRef<React.ComponentRef<typeof OrbitControls>>(null);
+  // OrbitControls owns this pose. The rendered camera can ease toward it while
+  // a pointer is already rotating it, even on the first frame back in 3D.
+  const orbitCamera = useMemo(() => camera.clone(), [camera]);
+  const fromPosition = useRef(new THREE.Vector3());
+  const fromUp = useRef(new THREE.Vector3());
+  const transitionStart = useRef(-Infinity);
+  const previousMode = useRef<boolean | null>(null);
 
   // Responsive zoom / height calculation based on aspect ratio
   const aspect = size.width / Math.max(1, size.height);
@@ -163,138 +170,72 @@ function CameraRig({
   // Board is 10.2 x 7.2, FOV is 26 deg
   const flatHeight = Math.max(16.5, 23.5 / Math.max(0.42, aspect));
 
-  // On mount, establish initial perspective
-  useEffect(() => {
-    if (isFlatView) {
-      camera.position.set(0, flatHeight, 0);
-      camera.up.set(0, 0, -1);
-      camera.lookAt(0, 0, 0);
-    } else {
-      const phi = (52 * Math.PI) / 180;
-      const theta = (45 * Math.PI) / 180;
-      camera.position.set(
-        isoRadius * Math.sin(phi) * Math.sin(theta),
-        isoRadius * Math.cos(phi),
-        isoRadius * Math.sin(phi) * Math.cos(theta)
-      );
-      camera.up.set(0, 1, 0);
-      camera.lookAt(0, 0, 0);
-    }
-  }, []);
+  const flatPosition = useMemo(() => new THREE.Vector3(0, flatHeight, 0), [flatHeight]);
 
-  // Listen to OrbitControls events so user drag preserves custom angle in isometric view
+  useLayoutEffect(() => {
+    if (previousMode.current === isFlatView) return;
+    fromPosition.current.copy(camera.position);
+    fromUp.current.copy(camera.up);
+    transitionStart.current = previousMode.current === null ? -Infinity : performance.now();
+    previousMode.current = isFlatView;
+
+    if (!isFlatView) {
+      const controls = controlsRef.current;
+      // Discard momentum from the previous 3D session before restoring its starting angle.
+      if (controls) {
+        controls.enableDamping = false;
+        controls.update();
+        controls.enableDamping = true;
+      }
+      orbitCamera.up.set(0, 1, 0);
+      orbitCamera.position.setFromSphericalCoords(isoRadius, THREE.MathUtils.degToRad(52), Math.PI / 4);
+      orbitCamera.lookAt(0, 0, 0);
+      controls?.update();
+    }
+    invalidate();
+  }, [camera, invalidate, isFlatView, isoRadius, orbitCamera]);
+
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
 
-    const onStart = () => {
-      isUserInteracting.current = true;
-      isTransitioning.current = false;
-    };
-    const onEnd = () => {
-      isUserInteracting.current = false;
+    // One orbit scrolls each repeating star layer exactly one tile, including across ±π.
+    const syncStars = () => {
+      const stars = starsRef.current;
+      if (!stars || isReducedMotion) return;
+      const turn = Math.PI * 2;
+      stars.style.setProperty('--sky-turn', String(-controls.getAzimuthalAngle() / turn));
+      stars.style.setProperty('--sky-tilt', String((Math.PI / 4 - controls.getPolarAngle()) / turn));
     };
 
-    controls.addEventListener('start', onStart);
-    controls.addEventListener('end', onEnd);
+    syncStars();
+    controls.addEventListener('change', syncStars);
     return () => {
-      controls.removeEventListener('start', onStart);
-      controls.removeEventListener('end', onEnd);
+      controls.removeEventListener('change', syncStars);
     };
-  }, []);
+  }, [isReducedMotion, starsRef]);
 
-  // Programmatic Flat View transition
-  useEffect(() => {
-    if (prevFlatView.current !== isFlatView) {
-      prevFlatView.current = isFlatView;
-      isTransitioning.current = true;
-
-      if (isFlatView) {
-        targetPos.current.set(0, flatHeight, 0);
-        targetUp.current.set(0, 0, -1);
-      } else {
-        const phi = (52 * Math.PI) / 180;
-        const theta = (45 * Math.PI) / 180;
-        targetPos.current.set(
-          isoRadius * Math.sin(phi) * Math.sin(theta),
-          isoRadius * Math.cos(phi),
-          isoRadius * Math.sin(phi) * Math.cos(theta)
-        );
-        targetUp.current.set(0, 1, 0);
-      }
+  useFrame(() => {
+    const position = isFlatView ? flatPosition : orbitCamera.position;
+    const up = isFlatView ? FLAT_UP : orbitCamera.up;
+    const progress = (performance.now() - transitionStart.current) / VIEW_TRANSITION_MS;
+    if (!isReducedMotion && progress < 1) {
+      const blend = 1 - (1 - progress) ** 3;
+      camera.position.lerpVectors(fromPosition.current, position, blend);
+      camera.up.lerpVectors(fromUp.current, up, blend).normalize();
+      invalidate();
+    } else {
+      camera.position.copy(position);
+      camera.up.copy(up);
     }
-  }, [isFlatView, flatHeight, isoRadius]);
-
-  useFrame((_, delta) => {
-    // 1. Strict 90-degree straight top-down view (Zenith alignment)
-    if (isFlatView) {
-      if (isTransitioning.current) {
-        if (isReducedMotion) {
-          camera.position.copy(targetPos.current);
-          camera.up.copy(targetUp.current);
-          camera.lookAt(0, 0, 0);
-          isTransitioning.current = false;
-        } else {
-          easing.damp3(camera.position, targetPos.current, 0.22, delta);
-          easing.damp3(camera.up, targetUp.current, 0.22, delta);
-          camera.lookAt(0, 0, 0);
-
-          if (camera.position.distanceTo(targetPos.current) < 0.04) {
-            camera.position.copy(targetPos.current);
-            camera.up.set(0, 0, -1);
-            camera.lookAt(0, 0, 0);
-            isTransitioning.current = false;
-          }
-        }
-      } else {
-        // Firmly pin camera at exact 90-degree straight-down perpendicular position
-        camera.position.set(0, flatHeight, 0);
-        camera.up.set(0, 0, -1);
-        camera.lookAt(0, 0, 0);
-      }
-      return;
-    }
-
-    // 2. Isometric view: let user orbit freely and retain release position
-    if (isUserInteracting.current) {
-      return;
-    }
-
-    // 3. Transitioning back from Flat View to Isometric
-    if (isTransitioning.current) {
-      if (isReducedMotion) {
-        camera.position.copy(targetPos.current);
-        camera.up.set(0, 1, 0);
-        camera.lookAt(0, 0, 0);
-        if (controlsRef.current) {
-          controlsRef.current.target.set(0, 0, 0);
-          controlsRef.current.update();
-        }
-        isTransitioning.current = false;
-        return;
-      }
-
-      easing.damp3(camera.position, targetPos.current, 0.22, delta);
-      easing.damp3(camera.up, targetUp.current, 0.22, delta);
-      camera.lookAt(0, 0, 0);
-
-      if (camera.position.distanceTo(targetPos.current) < 0.04) {
-        camera.position.copy(targetPos.current);
-        camera.up.set(0, 1, 0);
-        camera.lookAt(0, 0, 0);
-        if (controlsRef.current) {
-          controlsRef.current.target.set(0, 0, 0);
-          controlsRef.current.update();
-        }
-        isTransitioning.current = false;
-      }
-    }
+    camera.lookAt(0, 0, 0);
   });
 
   return (
     <OrbitControls
       ref={controlsRef}
-      enabled={!isFlatView && !isTransitioning.current}
+      camera={orbitCamera}
+      enabled={!isFlatView}
       enableZoom={false}
       enablePan={false}
       enableRotate={!isFlatView}
@@ -307,6 +248,7 @@ function CameraRig({
 }
 
 export default function Scene({
+  starsRef,
   skills,
   layoutPoints,
   currentIndex,
@@ -396,6 +338,7 @@ export default function Scene({
       <CameraRig
         isFlatView={isFlatView}
         isReducedMotion={isReducedMotion}
+        starsRef={starsRef}
       />
 
       {/* Dark Glossy Board Slab with shadows (with 1 row margin of surface tiles on all 4 sides) */}

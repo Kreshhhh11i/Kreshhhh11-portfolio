@@ -1,11 +1,88 @@
 .skills-board {
-  --skills-board-background: #0a0a0a;
-  background: var(--skills-board-background);
+  --skills-board-sky: url("/textures/skills-sky-night.webp");
+  --skills-board-base: #0a0c13;
+  --skills-star-tile: url("/textures/skills-stars-night.webp");
+  background: var(--skills-board-base) center / cover no-repeat;
+}
+
+.skills-board[data-sky-ready="true"] {
+  background-image: var(--skills-board-sky);
 }
 
 :root[data-theme="light"] .skills-board,
 html.light .skills-board {
-  --skills-board-background: #efe3cb;
+  --skills-board-sky: none;
+  --skills-board-base: #f4ecda;
+  --skills-star-tile: url("/textures/skills-stars-day.webp");
+}
+
+.skills-stars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.skills-board[data-sky-ready="false"] .skills-stars {
+  display: none;
+}
+
+.skills-stars::before,
+.skills-stars::after {
+  content: "";
+  position: absolute;
+  /* OrbitControls limits tilt to 30–72 degrees. Allow for that travel and drift. */
+  inset: calc(-0.075 * var(--star-tile) - var(--drift-margin-y)) calc(-0.5 * var(--star-tile) - var(--drift-margin-x));
+  background: var(--skills-star-tile) var(--star-origin) / var(--star-tile) repeat;
+}
+
+.skills-stars::before {
+  --star-tile: 382px;
+  --star-origin: 71px 104px;
+  --star-drift-x: -32px;
+  --star-drift-y: 24px;
+  --drift-margin-x: 32px;
+  --drift-margin-y: 24px;
+  --star-duration: 19s;
+  opacity: 0.58;
+}
+
+.skills-stars::after {
+  --star-tile: 584px;
+  --star-origin: 0 0;
+  --star-drift-x: 54px;
+  --star-drift-y: -36px;
+  --drift-margin-x: 54px;
+  --drift-margin-y: 36px;
+  --star-duration: 15s;
+  opacity: 0.92;
+}
+
+@media (max-width: 767px) {
+  .skills-stars::before { opacity: 0.86; }
+  .skills-stars::after { content: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skills-stars::before, .skills-stars::after { inset: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skills-stars::before,
+  .skills-stars::after {
+    translate: calc(var(--sky-turn, 0) * var(--star-tile)) calc(var(--sky-tilt, 0) * var(--star-tile));
+    animation: skills-star-drift var(--star-duration) ease-in-out -6s infinite alternate paused;
+  }
+
+  .skills-stars[data-drifting="true"]::before,
+  .skills-stars[data-drifting="true"]::after {
+    animation-play-state: running;
+  }
+}
+
+@keyframes skills-star-drift {
+  from { transform: translate(0, 0); }
+  to { transform: translate(var(--star-drift-x), var(--star-drift-y)); }
 }
 
 .skills-board-loading {
@@ -14,7 +91,7 @@ html.light .skills-board {
   z-index: 15;
   display: grid;
   place-items: center;
-  background: var(--skills-board-background);
+  background: var(--skills-board-base);
   color: var(--muted);
   font: 12px var(--font-geist-mono), monospace;
   letter-spacing: 0.04em;
@@ -41,6 +118,10 @@ html.light .skills-board {
 @keyframes skillsDotPulse {
   0%, 100% { opacity: 0.4; transform: scale(0.85); }
   50% { opacity: 1; transform: scale(1.15); }
+}
+
+.skills-board-loading.is-ready .skills-loading-dot {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
